@@ -13,13 +13,25 @@
       "Bash(git push * -f *)",
       "Bash(git push * +*)",
       "Bash(npm publish *)",
-      "Bash(gh release create *)"
+      "Bash(gh release create *)",
+      "Bash(git commit --no-verify*)",
+      "Bash(git commit * --no-verify*)",
+      "Bash(git commit -n *)",
+      "Bash(git commit * -n)",
+      "Bash(git commit * -n *)"
     ],
     "ask": [
       "Bash(git reset --hard *)",
       "Bash(git clean *)",
       "Bash(psql *)",
-      "Bash(aws s3 rm *)"
+      "Bash(aws s3 rm *)",
+      "Edit(eslint.config.*)",
+      "Edit(.eslintrc*)",
+      "Edit(biome.json*)",
+      "Edit(.prettierrc*)",
+      "Edit(ruff.toml)",
+      "Edit(.golangci.yml)",
+      "Edit(tsconfig*.json)"
     ]
   },
   "hooks": {
@@ -30,6 +42,15 @@
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/setup-check.mjs\""
+          }
+        ]
+      },
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/compact-state.mjs\""
           }
         ]
       }

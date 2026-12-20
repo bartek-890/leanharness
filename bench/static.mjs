@@ -201,6 +201,12 @@ function installSmoke() {
       return { ok: false, error: 'expected AGENTS.md to be listed as skipped', stdout: third.stdout };
     }
 
+    for (const rel of ['docs/TOOLS.md', '.claude/hooks/compact-state.mjs']) {
+      if (!first.stdout.includes(`+ created   ${rel}`)) {
+        return { ok: false, error: `expected ${rel} to be created`, stdout: first.stdout };
+      }
+    }
+
     return { ok: true, created_first: created };
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -292,12 +298,62 @@ function checkSetupHook() {
   });
 }
 
+/**
+ * Run the template's SessionStart(compact) hook: in a filled, uncommitted git
+ * repo it restores the Verify line, branch and changed files; outside a git
+ * repo it prints nothing. Both exit 0.
+ */
+function checkCompactHook() {
+  const hook = join(templateDir, '.claude', 'hooks', 'compact-state.mjs');
+  const settings = JSON.parse(readFileSync(join(templateDir, '.claude', 'settings.json'), 'utf8'));
+  return withTempDir((dir) => {
+    const run = (root) =>
+      spawnSync(process.execPath, [hook], {
+        encoding: 'utf8',
+        env: { ...process.env, CLAUDE_PROJECT_DIR: root, GIT_CEILING_DIRECTORIES: dir },
+      });
+    const repo = join(dir, 'repo');
+    buildVariant(repo, 'leanharness');
+    const init = spawnSync('git', ['init', '-q', '-b', 'main'], { cwd: repo });
+    const r1 = run(repo);
+    const plain = join(dir, 'plain');
+    mkdirSync(plain);
+    const r2 = run(plain);
+    const results = [
+      {
+        name: 'filled git repo',
+        ok: init.status === 0 && r1.status === 0 && /`npm run verify`/.test(r1.stdout) && /Branch: main/.test(r1.stdout) && /Changed files: \S/.test(r1.stdout),
+        stdout: r1.stdout.trim(),
+      },
+      { name: 'not a git repo', ok: r2.status === 0 && r2.stdout === '', stdout: r2.stdout.trim() },
+      {
+        name: 'registered as SessionStart(compact)',
+        ok: (settings.hooks?.SessionStart || []).some(
+          (e) => e.matcher === 'compact' && (e.hooks || []).some((h) => /compact-state\.mjs/.test(h.command || '')),
+        ),
+        stdout: '(settings.json has no compact matcher for compact-state.mjs)',
+      },
+    ];
+    return { ok: results.every((r) => r.ok), results };
+  });
+}
+
+/** `git commit --no-verify` / `-n` must stay denied, not merely discouraged in prose. */
+function checkNoVerifyDeny() {
+  const settings = JSON.parse(readFileSync(join(templateDir, '.claude', 'settings.json'), 'utf8'));
+  const deny = settings.permissions?.deny || [];
+  const missing = ['Bash(git commit --no-verify*)', 'Bash(git commit * --no-verify*)', 'Bash(git commit -n *)', 'Bash(git commit * -n)', 'Bash(git commit * -n *)'].filter((r) => !deny.includes(r));
+  return { ok: missing.length === 0, missing };
+}
+
 const needleMeta = loadFatNeedles();
 const variants = ['bare', 'leanharness', 'fat'].map((v) => measureVariant(v, needleMeta));
 const smoke = installSmoke();
 const hookConfig = checkPromptHookModels();
 const gateCheck = checkVerifyGate();
 const setupCheck = checkSetupHook();
+const compactCheck = checkCompactHook();
+const noVerifyCheck = checkNoVerifyDeny();
 
 const lean = variants.find((v) => v.variant === 'leanharness');
 const fat = variants.find((v) => v.variant === 'fat');
@@ -321,6 +377,8 @@ const report = {
   hook_config_check: hookConfig,
   verify_gate_check: gateCheck,
   setup_check: setupCheck,
+  compact_check: compactCheck,
+  no_verify_check: noVerifyCheck,
 };
 
 writeFileSync(join(resultsDir, 'static.json'), JSON.stringify(report, null, 2) + '\n');
@@ -381,6 +439,18 @@ if (!setupCheck.ok) {
   for (const r of setupCheck.results.filter((x) => !x.ok)) {
     console.error(`  · ${r.name}: unexpected output: ${r.stdout || '(none)'}`);
   }
+  process.exit(1);
+}
+console.log(`compact-state hook: ${compactCheck.ok ? 'PASS' : 'FAIL'} (${compactCheck.results.length} repos)`);
+if (!compactCheck.ok) {
+  for (const r of compactCheck.results.filter((x) => !x.ok)) {
+    console.error(`  · ${r.name}: unexpected output: ${r.stdout || '(none)'}`);
+  }
+  process.exit(1);
+}
+console.log(`--no-verify deny rule: ${noVerifyCheck.ok ? 'PASS' : 'FAIL'}`);
+if (!noVerifyCheck.ok) {
+  console.error(`  · missing: ${noVerifyCheck.missing.join(', ')}`);
   process.exit(1);
 }
 console.log(`wrote ${join(resultsDir, 'static.json')}\n`);
