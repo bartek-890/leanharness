@@ -20,7 +20,9 @@ doesn't get "more obedient" — it starts discounting the whole thing.
 So this installer ships the small set that actually moves behavior: four
 Non-negotiables at the top of `AGENTS.md` (which `CLAUDE.md` imports), credential
 deny rules, a deterministic Stop gate that refuses "done" without verify proof,
-and a short skill/agent kit. Each
+a hook that restores the Verify command and changed files after compaction,
+and a short skill/agent kit. Anything that must always happen is a hook or a
+permission rule, not more prose. Each
 piece maps to a rule on [bartlomiejkrupa.dev](https://bartlomiejkrupa.dev).
 
 You don't fill in a template by hand. The first agent session reads your repo
@@ -214,13 +216,16 @@ behind them:
 
 ## What works without you remembering
 
-Most harness tips need discipline. Four pieces don't:
+Most harness tips need discipline. Five pieces don't:
 
 1. **`settings.json`** — Claude Code has no built-in credential deny list.
-   Deny closes `~/.ssh`, `~/.aws`, and `.env*` from session one. Same file
-   runs two Stop hooks: `verify-gate.mjs` (code, not a model: files edited
-   and no passing check after the last edit, no stop) and a Haiku prompt
-   hook (full log dump or pasted secret, no stop).
+   Deny closes `~/.ssh`, `~/.aws`, and `.env*` from session one, and
+   `git commit --no-verify` / `-n` can't skip your commit hooks. Editing a
+   lint, format or type config asks first, since loosening one is the quiet
+   way to make Verify pass. Same file runs two Stop hooks: `verify-gate.mjs`
+   (code, not a model: files edited and no passing check after the last
+   edit, no stop) and a Haiku prompt hook (full log dump or pasted secret,
+   no stop).
 2. **`explorer`** — logs and multi-file surveys run on Haiku in a side
    window; you get ~30 lines back. Description also tells the main agent to
    refuse raw dumps.
@@ -230,6 +235,10 @@ Most harness tips need discipline. Four pieces don't:
 4. **`setup-check.mjs`** — an install with unfilled placeholders, or one
    whose `CLAUDE.md` never imports `AGENTS.md`, gets flagged at the start of
    every session until it's fixed. Placeholders don't get forgotten.
+5. **`compact-state.mjs`** — right after compaction it puts the Verify
+   command, the branch and the changed files back into context, read from
+   `AGENTS.md` and git. The summary can drop them; this can't. The goal and
+   your decisions still rely on `CLAUDE.md`'s Compact Instructions.
 
 The Non-negotiables at the top of `AGENTS.md` are the bit the bench kept
 rewarding: named rules that override a conflicting user prompt beat a skill
@@ -243,6 +252,9 @@ The cut list *is* the product.
   live in the checklist.
 - **MCP sprawl** — every registered name is startup tax. Three read-only
   agents with non-overlapping jobs; add more only when a workflow repeats.
+- **Tool recommendations in `AGENTS.md`** — `rg`, `jq`, `gh`, fast linters
+  and the rest live in [docs/TOOLS.md](docs/TOOLS.md), which never loads.
+  A tool goes into AGENTS.md Commands only when the project depends on it.
 
 ## Other tools
 
