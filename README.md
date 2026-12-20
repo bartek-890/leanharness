@@ -102,6 +102,8 @@ meets that bar.
 
 Context cost of what loads every session (approx tokens, `npm run bench`):
 **lean ~1.7k**, **fat ~3.3k** (clears Sonnet 5's 1,024-token [prompt cache floor](https://bartlomiejkrupa.dev/articles/prompt-cache-floors-by-model) on the main model).
+In 0.10.0 the prose rules in `AGENTS.md` are ~120 tokens shorter, but
+`settings.json` grew ~150 with the new guards: lean went 1,701 → 1,726.
 Bare is ~0 because it ships no rules — and that's why it fails the hard cases.
 
 Reproduce: `npm run bench:run` (see [Benchmark](#benchmark)).
@@ -124,16 +126,18 @@ npx leanharness
 ```
 
 ```text
-leanharness v0.9.0 — a lean Claude Code harness in 14 files
+leanharness v0.10.0 — a lean Claude Code harness in 16 files
 
   + created   AGENTS.md
   + created   CLAUDE.md
   + created   .claude/settings.json
   + created   docs/agent-checklist.md
   + created   docs/start.md
+  + created   docs/TOOLS.md
   + created   .claude/agents/code-reviewer.md
   + created   .claude/agents/explorer.md
   + created   .claude/agents/researcher.md
+  + created   .claude/hooks/compact-state.mjs
   + created   .claude/hooks/setup-check.mjs
   + created   .claude/hooks/verify-gate.mjs
   + created   .claude/skills/harness-setup/SKILL.md
@@ -143,7 +147,7 @@ leanharness v0.9.0 — a lean Claude Code harness in 14 files
   + linked    .agents → .claude
   + linked    .cursor → .claude
 
-  14 created · 2 linked
+  16 created · 2 linked
 ```
 
 Then start your agent. You don't need a special prompt:
@@ -178,15 +182,17 @@ Two opt-in flags:
 
 ```text
 your-repo/
-├── AGENTS.md                 Non-negotiables + placeholders (~65 lines), every agent
+├── AGENTS.md                 Non-negotiables + placeholders (~55 lines), every agent
 ├── CLAUDE.md                 @AGENTS.md + Claude-only compact instructions
 ├── docs/
 │   ├── start.md              idea → shipped procedure
-│   └── agent-checklist.md    pre-flight + debug ladder
+│   ├── agent-checklist.md    pre-flight + debug ladder
+│   └── TOOLS.md              CLI tools that make agents faster (never loaded)
 ├── .claude/
-│   ├── settings.json         deny ~/.ssh ~/.aws .env* + Stop hooks
+│   ├── settings.json         deny ~/.ssh ~/.aws .env* --no-verify, ask on lint configs, hooks
 │   ├── hooks/verify-gate.mjs deterministic VERIFY gate (no deps)
 │   ├── hooks/setup-check.mjs flags unfinished setup at session start
+│   ├── hooks/compact-state.mjs restores Verify, branch, changed files after compaction
 │   ├── agents/               explorer · code-reviewer · researcher
 │   └── skills/               verify-done · security-audit · harness-setup
 ├── .agents  → .claude
@@ -256,6 +262,11 @@ Claude Code reads the native paths. Everyone else gets bridges:
 - **`.agents` / `.cursor` symlinks** → same folder, zero drift. Visible ≠
   executable: subagents and `settings.json` deny rules only run in Claude
   Code. An existing real `.cursor/` is never replaced.
+- **FreeHand** (Microsoft's alpha agent CLI) reads `AGENTS.md` and Agent
+  Skills once you trust the folder, so it needs no extra install step. It
+  has no sandbox and no approval step, and `settings.json` deny rules and
+  hooks don't apply there: run it in a container. Details in
+  [docs/TOOLS.md](docs/TOOLS.md).
 - **`verify-gate.mjs`** uses the command-hook contract most agents now share
   (hook JSON on stdin, exit 2 blocks), so you can wire it into another
   tool's stop hook by hand.
@@ -278,7 +289,7 @@ writes to `AGENTS.md` or `CLAUDE.md` before you approve. It also never reads
 One folder. Update `.claude`, every tool that resolves those paths sees it.
 
 **Why zero dependencies?**
-It copies fourteen files. Extra deps would be someone else's supply chain in your
+It copies sixteen files. Extra deps would be someone else's supply chain in your
 dev setup.
 
 **Where do the rules come from?**

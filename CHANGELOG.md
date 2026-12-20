@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.10.0 — 2026-12-20
+
+A shorter always-loaded prompt; what must always happen moves into hooks
+and permission rules.
+
+### Template
+
+- **`AGENTS.md` trimmed from 71 to 58 lines.** The header comment is shorter
+  and the four Rules take one line each. The Non-negotiables are
+  byte-identical: they are the text the live bench measured. The prose the
+  model reads is ~120 tokens shorter.
+- **New `docs/TOOLS.md`.** A list of CLI tools that make agents faster and
+  cheaper (`rg`, `fd`, `ast-grep`, `jq`, `gh`, Ruff, Biome/Oxlint, lefthook,
+  Playwright CLI, `uv`), each with what it replaces and how to install it.
+  It is for the human reader and never loads into context. It also covers
+  Microsoft FreeHand, which reads `AGENTS.md` and Agent Skills natively: it
+  has no sandbox, and leanharness's deny rules and hooks don't apply there.
+- **`git commit --no-verify` and `git commit -n` are denied.** This closes
+  the obvious way to skip commit hooks; it is not a complete guard
+  (`git push --no-verify`, `core.hooksPath`, `HUSKY=0` still get past).
+  CI from `--ci` remains the check nothing local can skip.
+- **Editing lint, format and type configs asks first** (`eslint.config.*`,
+  `.eslintrc*`, `biome.json*`, `.prettierrc*`, `ruff.toml`, `.golangci.yml`,
+  `tsconfig*.json`). Loosening a config is the quiet way to make Verify
+  pass. Test configs stay editable; VERIFY already forbids weakening tests.
+- **New `SessionStart(compact)` hook, `.claude/hooks/compact-state.mjs`.**
+  After compaction it restores the Verify command, the branch and the
+  changed files, read from `AGENTS.md` and git. It is plain Node with no
+  dependencies, and prints nothing outside a git repo. PreCompact stdout
+  only steers the summary, so SessionStart is the hook that reaches the
+  model. The `Compact Instructions` stay for what only the model knows.
+- **Path-scoped rules.** `harness-setup` proposes a convention that applies
+  to one area as `.claude/rules/<area>.md` with `paths:` frontmatter, so it
+  loads only for matching files instead of growing `AGENTS.md`.
+
+### Bench
+
+- The install smoke test checks that `docs/TOOLS.md` and
+  `compact-state.mjs` are created. New checks run the compact hook in a
+  git repo and outside one, and check that the `--no-verify` deny rules are
+  present.
+- Lean always-loaded total: 1,701 → 1,726 approx tokens. `AGENTS.md` lost
+  ~120 and `settings.json` gained ~150 with the new rules and hook entry.
+
 ## 0.9.0 — 2026-10-12
 
 Rules move from prose the model may skip into checks it can't. Setup moves

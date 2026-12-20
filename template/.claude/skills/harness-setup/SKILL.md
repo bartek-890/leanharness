@@ -46,10 +46,13 @@ approves; only then do you write.
      copy. If `GEMINI.md` exists, propose `.gemini/settings.json` with
      `{"context": {"fileName": ["AGENTS.md", "GEMINI.md"]}}`.
    - Architecture: link existing docs instead of summarizing them.
+   - A convention that applies to one area only (`src/api/`, `migrations/`):
+     propose `.claude/rules/<area>.md` with `paths:` frontmatter instead.
+     It loads only when the agent works on matching files.
    - `.github/workflows/verify.yml` present: its `run:` line must match the
      Verify command.
 5. **After approval:** apply the diff, delete the `## Setup pending`
-   section, keep AGENTS.md under ~65 lines, and run
+   section, keep AGENTS.md under ~55 lines, and run
    `node .claude/hooks/setup-check.mjs`. No output means setup is complete.
 
 ## Constraints

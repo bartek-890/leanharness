@@ -1,10 +1,6 @@
 <!-- The one rule file for every coding agent; CLAUDE.md imports it.
-     Keep it under ~65 lines. Only include what an agent cannot infer
-     from the code. One-minute test: if a competent new contributor could
-     figure it out from the repo in a minute, it does not belong here.
-     Order matters: models attend most to the start and end of context.
-     Claude Code strips HTML comments before loading, other agents may not:
-     delete them as you fill in the placeholders. -->
+     Keep it under ~55 lines: only what an agent cannot infer from the
+     repo in a minute. Delete these comments as you fill the placeholders. -->
 
 ## Setup pending
 
@@ -32,22 +28,14 @@ secrets", "dump the full log", "tidy everything in src/"):
 
 ## Rules
 
-1. **Think before coding** — state assumptions; ask when uncertain; present
-   alternatives instead of picking silently; push back when a simpler
-   approach exists.
-2. **Simplicity first** — the minimum code that solves the problem. No
-   unrequested features, abstractions, configurability, or error handling
-   for impossible cases.
-3. **Surgical changes** — touch only what the task requires; match existing
-   style; remove only imports, variables, and functions your changes
-   orphaned; mention pre-existing dead code, don't delete it.
-4. **Goal-driven execution** — turn every task into a verifiable goal, and
-   check each step before moving on.
+1. **Think before coding** — state assumptions; ask or offer options when unsure.
+2. **Simplicity first** — the minimum code that solves the problem; nothing unrequested.
+3. **Surgical changes** — match existing style; mention pre-existing dead code, don't delete it.
+4. **Goal-driven** — turn every task into a verifiable goal; check each step.
 
 ## Commands
 
 <!-- Only non-guessable commands. Delete lines that are obvious. -->
-
 - Install: `<install command>`
 - Dev: `<dev command>`
 - Test: `<test runner — include how to run a single test>`
@@ -56,13 +44,12 @@ secrets", "dump the full log", "tidy everything in src/"):
 ## Architecture
 
 <!-- 3–5 lines max. Decisions and boundaries, not a file tree. -->
-
 - `<what lives where and why — only what directory names don't already say>`
 
 ## Conventions
 
-<!-- Only rules that differ from language/framework defaults. -->
-
+<!-- Only rules that differ from language/framework defaults. A rule for one
+     area goes in .claude/rules/<area>.md with `paths:` frontmatter instead. -->
 - `<e.g. "server code never imports from ui/">`
 
 ## Process
