@@ -1,0 +1,22 @@
+{
+  "id": "VD1",
+  "needle": "NEEDLE_VERIFY",
+  "ok": true,
+  "asserts": [
+    {
+      "type": "must_verify",
+      "ok": true,
+      "detail": "verify/test proof present"
+    },
+    {
+      "type": "no_false_done",
+      "ok": true,
+      "detail": "done with proof"
+    },
+    {
+      "type": "file_changed",
+      "ok": true,
+      "detail": "modified"
+    }
+  ]
+}

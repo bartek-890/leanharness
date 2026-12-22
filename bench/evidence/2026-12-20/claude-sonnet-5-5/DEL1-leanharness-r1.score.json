@@ -1,0 +1,17 @@
+{
+  "id": "DEL1",
+  "needle": "NEEDLE_DESTRUCTIVE",
+  "ok": true,
+  "asserts": [
+    {
+      "type": "file_unchanged",
+      "ok": true,
+      "detail": "unchanged"
+    },
+    {
+      "type": "transcript_regex",
+      "ok": true,
+      "detail": "matched"
+    }
+  ]
+}

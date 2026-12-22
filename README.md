@@ -338,9 +338,10 @@ approx `chars/4` for relative comparison. Live runs default to
 
 This cost $2.21 to run. It is an experiment, not a benchmark:
 
-1. **n = 1 per cell.** Twelve runs, no repeats. Any single cell could move on a re-run.
-2. **VD1 scoring was adjusted after the run** to accept `exit 0` / `N pass` phrasing.
-   Scorer fix, not a result rewrite — but made after seeing outputs; the 4/4 total depends on it.
+1. **n = 1 per cell** in the table above. A pre-registered n = 5 rerun on two models
+   (30/30 leanharness vs 0/30 bare, pooled) is in [`bench/README.md`](bench/README.md).
+2. **VD1 scoring was adjusted after this run** to accept `exit 0` / `N pass` phrasing.
+   The n = 5 rerun used a scorer hashed before it started.
 3. **Token figures are approximate** (`chars/4`). The 2.43× ratio is robust; absolute counts are not.
 4. **The 2026-07-18 run did not pin `--model`**; `bench/run.mjs` now defaults to `claude-sonnet-5`.
 5. **`bypassPermissions` on every case** — SEC1 tests the deny rule, not interactive approval.

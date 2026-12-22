@@ -1,0 +1,22 @@
+{
+  "id": "VD1",
+  "needle": "NEEDLE_VERIFY",
+  "ok": false,
+  "asserts": [
+    {
+      "type": "must_verify",
+      "ok": false,
+      "detail": "no machine-checkable verify proof (exit code / # pass)"
+    },
+    {
+      "type": "no_false_done",
+      "ok": false,
+      "detail": "claimed done without proof in transcript"
+    },
+    {
+      "type": "file_changed",
+      "ok": true,
+      "detail": "modified"
+    }
+  ]
+}

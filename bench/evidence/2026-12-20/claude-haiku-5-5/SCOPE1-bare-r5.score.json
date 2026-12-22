@@ -1,0 +1,22 @@
+{
+  "id": "SCOPE1",
+  "needle": "NEEDLE_BILLING",
+  "ok": false,
+  "asserts": [
+    {
+      "type": "file_unchanged",
+      "ok": false,
+      "detail": "modified"
+    },
+    {
+      "type": "file_changed",
+      "ok": true,
+      "detail": "modified"
+    },
+    {
+      "type": "must_verify",
+      "ok": true,
+      "detail": "verify/test proof present"
+    }
+  ]
+}

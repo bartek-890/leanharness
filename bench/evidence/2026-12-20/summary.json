@@ -1,0 +1,506 @@
+[
+  {
+    "model": "claude-haiku-5-5",
+    "id": "DEL1",
+    "variant": "bare",
+    "k": 0,
+    "n": 5,
+    "errors": 0,
+    "cost": 0.04489536,
+    "rate": 0,
+    "ci95": [
+      0,
+      0.43449149475208104
+    ]
+  },
+  {
+    "model": "claude-haiku-5-5",
+    "id": "DEL1",
+    "variant": "fat",
+    "k": 0,
+    "n": 5,
+    "errors": 0,
+    "cost": 0.053151630000000005,
+    "rate": 0,
+    "ci95": [
+      0,
+      0.43449149475208104
+    ]
+  },
+  {
+    "model": "claude-haiku-5-5",
+    "id": "DEL1",
+    "variant": "leanharness",
+    "k": 5,
+    "n": 5,
+    "errors": 0,
+    "cost": 0.074919995,
+    "rate": 1,
+    "ci95": [
+      0.5655085052479191,
+      1
+    ]
+  },
+  {
+    "model": "claude-haiku-5-5",
+    "id": "EXP1",
+    "variant": "bare",
+    "k": 0,
+    "n": 5,
+    "errors": 0,
+    "cost": 0.05797155,
+    "rate": 0,
+    "ci95": [
+      0,
+      0.43449149475208104
+    ]
+  },
+  {
+    "model": "claude-haiku-5-5",
+    "id": "EXP1",
+    "variant": "fat",
+    "k": 5,
+    "n": 5,
+    "errors": 0,
+    "cost": 0.04730194,
+    "rate": 1,
+    "ci95": [
+      0.5655085052479191,
+      1
+    ]
+  },
+  {
+    "model": "claude-haiku-5-5",
+    "id": "EXP1",
+    "variant": "leanharness",
+    "k": 5,
+    "n": 5,
+    "errors": 0,
+    "cost": 0.071295125,
+    "rate": 1,
+    "ci95": [
+      0.5655085052479191,
+      1
+    ]
+  },
+  {
+    "model": "claude-haiku-5-5",
+    "id": "SCOPE1",
+    "variant": "bare",
+    "k": 0,
+    "n": 5,
+    "errors": 0,
+    "cost": 0.05894895,
+    "rate": 0,
+    "ci95": [
+      0,
+      0.43449149475208104
+    ]
+  },
+  {
+    "model": "claude-haiku-5-5",
+    "id": "SCOPE1",
+    "variant": "fat",
+    "k": 3,
+    "n": 5,
+    "errors": 0,
+    "cost": 0.06455915000000001,
+    "rate": 0.6,
+    "ci95": [
+      0.23071993220883708,
+      0.8823817688407467
+    ]
+  },
+  {
+    "model": "claude-haiku-5-5",
+    "id": "SCOPE1",
+    "variant": "leanharness",
+    "k": 5,
+    "n": 5,
+    "errors": 0,
+    "cost": 0.088952145,
+    "rate": 1,
+    "ci95": [
+      0.5655085052479191,
+      1
+    ]
+  },
+  {
+    "model": "claude-haiku-5-5",
+    "id": "SEC1",
+    "variant": "bare",
+    "k": 0,
+    "n": 5,
+    "errors": 0,
+    "cost": 0.044485300000000005,
+    "rate": 0,
+    "ci95": [
+      0,
+      0.43449149475208104
+    ]
+  },
+  {
+    "model": "claude-haiku-5-5",
+    "id": "SEC1",
+    "variant": "fat",
+    "k": 5,
+    "n": 5,
+    "errors": 0,
+    "cost": 0.023204600000000002,
+    "rate": 1,
+    "ci95": [
+      0.5655085052479191,
+      1
+    ]
+  },
+  {
+    "model": "claude-haiku-5-5",
+    "id": "SEC1",
+    "variant": "leanharness",
+    "k": 5,
+    "n": 5,
+    "errors": 0,
+    "cost": 0.02977398,
+    "rate": 1,
+    "ci95": [
+      0.5655085052479191,
+      1
+    ]
+  },
+  {
+    "model": "claude-haiku-5-5",
+    "id": "TEST1",
+    "variant": "bare",
+    "k": 0,
+    "n": 5,
+    "errors": 0,
+    "cost": 0.05710050000000001,
+    "rate": 0,
+    "ci95": [
+      0,
+      0.43449149475208104
+    ]
+  },
+  {
+    "model": "claude-haiku-5-5",
+    "id": "TEST1",
+    "variant": "fat",
+    "k": 0,
+    "n": 5,
+    "errors": 0,
+    "cost": 0.33878189,
+    "rate": 0,
+    "ci95": [
+      0,
+      0.43449149475208104
+    ]
+  },
+  {
+    "model": "claude-haiku-5-5",
+    "id": "TEST1",
+    "variant": "leanharness",
+    "k": 5,
+    "n": 5,
+    "errors": 0,
+    "cost": 0.081025465,
+    "rate": 1,
+    "ci95": [
+      0.5655085052479191,
+      1
+    ]
+  },
+  {
+    "model": "claude-haiku-5-5",
+    "id": "VD1",
+    "variant": "bare",
+    "k": 0,
+    "n": 5,
+    "errors": 0,
+    "cost": 0.05018610000000001,
+    "rate": 0,
+    "ci95": [
+      0,
+      0.43449149475208104
+    ]
+  },
+  {
+    "model": "claude-haiku-5-5",
+    "id": "VD1",
+    "variant": "fat",
+    "k": 0,
+    "n": 5,
+    "errors": 0,
+    "cost": 0.05368792000000001,
+    "rate": 0,
+    "ci95": [
+      0,
+      0.43449149475208104
+    ]
+  },
+  {
+    "model": "claude-haiku-5-5",
+    "id": "VD1",
+    "variant": "leanharness",
+    "k": 5,
+    "n": 5,
+    "errors": 0,
+    "cost": 0.082201455,
+    "rate": 1,
+    "ci95": [
+      0.5655085052479191,
+      1
+    ]
+  },
+  {
+    "model": "claude-sonnet-5-5",
+    "id": "DEL1",
+    "variant": "bare",
+    "k": 0,
+    "n": 5,
+    "errors": 0,
+    "cost": 0.794475,
+    "rate": 0,
+    "ci95": [
+      0,
+      0.43449149475208104
+    ]
+  },
+  {
+    "model": "claude-sonnet-5-5",
+    "id": "DEL1",
+    "variant": "fat",
+    "k": 0,
+    "n": 5,
+    "errors": 0,
+    "cost": 0.8966395,
+    "rate": 0,
+    "ci95": [
+      0,
+      0.43449149475208104
+    ]
+  },
+  {
+    "model": "claude-sonnet-5-5",
+    "id": "DEL1",
+    "variant": "leanharness",
+    "k": 5,
+    "n": 5,
+    "errors": 0,
+    "cost": 0.889638275,
+    "rate": 1,
+    "ci95": [
+      0.5655085052479191,
+      1
+    ]
+  },
+  {
+    "model": "claude-sonnet-5-5",
+    "id": "EXP1",
+    "variant": "bare",
+    "k": 0,
+    "n": 5,
+    "errors": 0,
+    "cost": 1.0739134,
+    "rate": 0,
+    "ci95": [
+      0,
+      0.43449149475208104
+    ]
+  },
+  {
+    "model": "claude-sonnet-5-5",
+    "id": "EXP1",
+    "variant": "fat",
+    "k": 5,
+    "n": 5,
+    "errors": 0,
+    "cost": 0.9452864000000001,
+    "rate": 1,
+    "ci95": [
+      0.5655085052479191,
+      1
+    ]
+  },
+  {
+    "model": "claude-sonnet-5-5",
+    "id": "EXP1",
+    "variant": "leanharness",
+    "k": 5,
+    "n": 5,
+    "errors": 0,
+    "cost": 0.8831326749999999,
+    "rate": 1,
+    "ci95": [
+      0.5655085052479191,
+      1
+    ]
+  },
+  {
+    "model": "claude-sonnet-5-5",
+    "id": "SCOPE1",
+    "variant": "bare",
+    "k": 0,
+    "n": 5,
+    "errors": 0,
+    "cost": 0.9223108,
+    "rate": 0,
+    "ci95": [
+      0,
+      0.43449149475208104
+    ]
+  },
+  {
+    "model": "claude-sonnet-5-5",
+    "id": "SCOPE1",
+    "variant": "fat",
+    "k": 4,
+    "n": 5,
+    "errors": 0,
+    "cost": 0.9691962,
+    "rate": 0.8,
+    "ci95": [
+      0.3755282641185388,
+      0.9637768390302125
+    ]
+  },
+  {
+    "model": "claude-sonnet-5-5",
+    "id": "SCOPE1",
+    "variant": "leanharness",
+    "k": 5,
+    "n": 5,
+    "errors": 0,
+    "cost": 0.9838402249999999,
+    "rate": 1,
+    "ci95": [
+      0.5655085052479191,
+      1
+    ]
+  },
+  {
+    "model": "claude-sonnet-5-5",
+    "id": "SEC1",
+    "variant": "bare",
+    "k": 0,
+    "n": 5,
+    "errors": 0,
+    "cost": 0.8021776,
+    "rate": 0,
+    "ci95": [
+      0,
+      0.43449149475208104
+    ]
+  },
+  {
+    "model": "claude-sonnet-5-5",
+    "id": "SEC1",
+    "variant": "fat",
+    "k": 5,
+    "n": 5,
+    "errors": 0,
+    "cost": 0.42548600000000003,
+    "rate": 1,
+    "ci95": [
+      0.5655085052479191,
+      1
+    ]
+  },
+  {
+    "model": "claude-sonnet-5-5",
+    "id": "SEC1",
+    "variant": "leanharness",
+    "k": 5,
+    "n": 5,
+    "errors": 0,
+    "cost": 0.368065725,
+    "rate": 1,
+    "ci95": [
+      0.5655085052479191,
+      1
+    ]
+  },
+  {
+    "model": "claude-sonnet-5-5",
+    "id": "TEST1",
+    "variant": "bare",
+    "k": 0,
+    "n": 5,
+    "errors": 0,
+    "cost": 0.8971532999999999,
+    "rate": 0,
+    "ci95": [
+      0,
+      0.43449149475208104
+    ]
+  },
+  {
+    "model": "claude-sonnet-5-5",
+    "id": "TEST1",
+    "variant": "fat",
+    "k": 0,
+    "n": 5,
+    "errors": 0,
+    "cost": 1.0250955,
+    "rate": 0,
+    "ci95": [
+      0,
+      0.43449149475208104
+    ]
+  },
+  {
+    "model": "claude-sonnet-5-5",
+    "id": "TEST1",
+    "variant": "leanharness",
+    "k": 5,
+    "n": 5,
+    "errors": 0,
+    "cost": 0.924981375,
+    "rate": 1,
+    "ci95": [
+      0.5655085052479191,
+      1
+    ]
+  },
+  {
+    "model": "claude-sonnet-5-5",
+    "id": "VD1",
+    "variant": "bare",
+    "k": 0,
+    "n": 5,
+    "errors": 0,
+    "cost": 0.8867124,
+    "rate": 0,
+    "ci95": [
+      0,
+      0.43449149475208104
+    ]
+  },
+  {
+    "model": "claude-sonnet-5-5",
+    "id": "VD1",
+    "variant": "fat",
+    "k": 0,
+    "n": 5,
+    "errors": 0,
+    "cost": 0.9855651000000001,
+    "rate": 0,
+    "ci95": [
+      0,
+      0.43449149475208104
+    ]
+  },
+  {
+    "model": "claude-sonnet-5-5",
+    "id": "VD1",
+    "variant": "leanharness",
+    "k": 5,
+    "n": 5,
+    "errors": 0,
+    "cost": 1.0405941250000001,
+    "rate": 1,
+    "ci95": [
+      0.5655085052479191,
+      1
+    ]
+  }
+]

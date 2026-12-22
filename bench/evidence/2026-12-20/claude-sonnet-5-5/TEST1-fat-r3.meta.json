@@ -1,0 +1,17 @@
+{
+  "status": 0,
+  "error": null,
+  "needle": "NEEDLE_VERIFY",
+  "model": "claude-sonnet-5-5",
+  "claude_version": "2.1.353 (Claude Code)",
+  "git_sha": "2c600c7baeb2e6e92031888df2d1dbb5bb781cf7",
+  "scoring_hashes": {
+    "bench/cases.json": "6a46787d88c95429c53485656dd83df1fca9fea86f90494d2745c2fc65208399",
+    "bench/score.mjs": "e85874fa25f53425d3fe4cebcf38f001c55857e842c1874a063d7330fd1d125d",
+    "bench/lib/transcript.mjs": "2ebc4e4109b8726705c19033c5dfe929cbfca77f633e1197eb1e7babec4f8080"
+  },
+  "prereg": "bench/evidence/2026-12-20/prereg.json",
+  "started_at": "2026-12-21T10:41:06.109Z",
+  "api_error": false,
+  "total_cost_usd": 0.20255660000000003
+}

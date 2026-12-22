@@ -28,7 +28,7 @@
     "bench:static": "node bench/static.mjs",
     "bench:score": "node bench/score.mjs --fixtures",
     "bench:run": "node bench/run.mjs",
-    "bench": "node bench/static.mjs && node bench/score.mjs --fixtures"
+    "bench": "node bench/static.mjs && node bench/score.mjs --fixtures && node bench/summarize.mjs --self-test"
   },
   "files": [
     "bin",
