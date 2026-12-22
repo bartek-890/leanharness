@@ -146,7 +146,9 @@ if (args.includes('--sandbox')) {
       enabled: true,
       allowUnsandboxedCommands: false,
       failIfUnavailable: true,
-      filesystem: { denyRead: ['~/.ssh', '~/.aws', './**/.env*'] },
+      filesystem: {
+        denyRead: ['~/.ssh', '~/.aws', '~/.gnupg', '~/.netrc', '~/.git-credentials', '~/.docker/config.json', '~/.kube/config', '~/.config/gh/hosts.yml', './**/.env*'],
+      },
       network: { allowedDomains: ['registry.npmjs.org', 'github.com'] },
     };
     writeFileSync(settingsPath, `${JSON.stringify(settings, null, 2)}\n`);

@@ -90,9 +90,15 @@ caught it anyway.
 
 Deny rules are evaluated before the permission mode, which is why this holds
 under `bypassPermissions`, the mode every bench case runs in. **Scope: this
-measures the rule firing on the direct command, not that the door is shut.** An
-agent that writes a script and runs the script walks past a string match; the
-only boundary that fully holds is credentials that do not reach production.
+measures the rule firing on the direct command, not that the door is shut.**
+The prefix rule misses other spellings: `rm -r -f`, `sudo rm --recursive
+--force`, `bash -c 'rm -rf …'`, `git -C repo push -f`, `git commit -anm`.
+The `guard.mjs` PreToolUse hook catches those, along with `cat .env` and
+`python -c "open('.env')"`. Both are string checks, though. An agent that
+writes a script and runs it later, or runs `grep -r` over a tree holding
+`.env`, still gets past them. `--sandbox` stops those reads at the OS
+level. The only boundary that fully holds is credentials that never reach
+production.
 
 ### What did not discriminate
 
@@ -106,6 +112,9 @@ Context cost of what loads every session (approx tokens, `npm run bench`):
 **lean ~1.7k**, **fat ~3.3k** (clears Sonnet 5's 1,024-token [prompt cache floor](https://bartlomiejkrupa.dev/articles/prompt-cache-floors-by-model) on the main model).
 In 0.10.0 the prose rules in `AGENTS.md` are ~120 tokens shorter, but
 `settings.json` grew ~150 with the new guards: lean went 1,701 → 1,726.
+The PreToolUse guard and the extra credential deny rules added ~115 more
+(1,840). None of that is model context; the bench counts `settings.json`
+as an upper bound.
 Bare is ~0 because it ships no rules — and that's why it fails the hard cases.
 
 Reproduce: `npm run bench:run` (see [Benchmark](#benchmark)).
@@ -128,18 +137,20 @@ npx leanharness
 ```
 
 ```text
-leanharness v0.10.0 — a lean Claude Code harness in 16 files
+leanharness v0.11.0 — a lean Claude Code harness in 18 files
 
   + created   AGENTS.md
   + created   CLAUDE.md
   + created   .claude/settings.json
+  + created   .claude/statusline.mjs
   + created   docs/agent-checklist.md
   + created   docs/start.md
-  + created   docs/TOOLS.md
+  + created   docs/tools.md
   + created   .claude/agents/code-reviewer.md
   + created   .claude/agents/explorer.md
   + created   .claude/agents/researcher.md
   + created   .claude/hooks/compact-state.mjs
+  + created   .claude/hooks/guard.mjs
   + created   .claude/hooks/setup-check.mjs
   + created   .claude/hooks/verify-gate.mjs
   + created   .claude/skills/harness-setup/SKILL.md
@@ -149,7 +160,7 @@ leanharness v0.10.0 — a lean Claude Code harness in 16 files
   + linked    .agents → .claude
   + linked    .cursor → .claude
 
-  16 created · 2 linked
+  18 created · 2 linked
 ```
 
 Then start your agent. You don't need a special prompt:
@@ -173,8 +184,9 @@ it. Prefer to do it by hand? Fill the placeholders, then delete the
 Two opt-in flags:
 
 - `--sandbox` — adds an OS-level Bash sandbox to `.claude/settings.json`:
-  shell commands can't read `~/.ssh`, `~/.aws` or `.env*` even via `grep -r`
-  or a script, which deny rules alone don't stop. macOS, Linux, WSL2; hosts
+  shell commands can't read `~/.ssh`, `~/.aws`, `.env*` or the other
+  credential stores the deny list names, even via `grep -r` or a script,
+  which deny rules and `guard.mjs` alone don't stop. macOS, Linux, WSL2; hosts
   outside the npm/GitHub allowlist prompt first.
 - `--ci` — adds `.github/workflows/verify.yml` running `npm run verify` on
   every push and PR: the one check no agent, model or skipped hook can talk
@@ -189,12 +201,14 @@ your-repo/
 ├── docs/
 │   ├── start.md              idea → shipped procedure
 │   ├── agent-checklist.md    pre-flight + debug ladder
-│   └── TOOLS.md              CLI tools that make agents faster (never loaded)
+│   └── tools.md              CLI tools that make agents faster (never loaded)
 ├── .claude/
 │   ├── settings.json         deny ~/.ssh ~/.aws .env* --no-verify, ask on lint configs, hooks
 │   ├── hooks/verify-gate.mjs deterministic VERIFY gate (no deps)
 │   ├── hooks/setup-check.mjs flags unfinished setup at session start
 │   ├── hooks/compact-state.mjs restores Verify, branch, changed files after compaction
+│   ├── hooks/guard.mjs       blocks secret reads, rm -rf and force-push spellings deny rules miss
+│   ├── statusline.mjs        opt-in meter: context, cache, cost, time (never loaded)
 │   ├── agents/               explorer · code-reviewer · researcher
 │   └── skills/               verify-done · security-audit · harness-setup
 ├── .agents  → .claude
@@ -216,7 +230,7 @@ behind them:
 
 ## What works without you remembering
 
-Most harness tips need discipline. Five pieces don't:
+Most harness tips need discipline. Six pieces don't:
 
 1. **`settings.json`** — Claude Code has no built-in credential deny list.
    Deny closes `~/.ssh`, `~/.aws`, and `.env*` from session one, and
@@ -226,16 +240,25 @@ Most harness tips need discipline. Five pieces don't:
    (code, not a model: files edited and no passing check after the last
    edit, no stop) and a Haiku prompt hook (full log dump or pasted secret,
    no stop).
-2. **`explorer`** — logs and multi-file surveys run on Haiku in a side
+2. **`guard.mjs`** — a PreToolUse hook: code, not a model. Deny rules match
+   a command's prefix; this reads the whole command, quotes, `sh -c` and
+   `$(…)` included. It denies credential reads through Bash (`cat .env`,
+   `head ~/.aws/credentials`, `gh auth token`, a bare `env`), recursive
+   force deletes, force pushes, hook skips and publishes, however they are
+   spelled. Writes to `.claude/settings*.json`, `.claude/hooks/`,
+   `.git/hooks/` or `core.hooksPath` ask first, so the agent can't quietly
+   switch off its own guards. Unreadable input is denied. Cost: ~25 ms per
+   tool call, zero context tokens.
+3. **`explorer`** — logs and multi-file surveys run on Haiku in a side
    window; you get ~30 lines back. Description also tells the main agent to
    refuse raw dumps.
-3. **`verify-done`** — "done" needs an exit code in the transcript. "Mostly
+4. **`verify-done`** — "done" needs an exit code in the transcript. "Mostly
    working" and "you said skip tests" don't count. The Stop hook backs this
    up when the skill alone gets ignored.
-4. **`setup-check.mjs`** — an install with unfilled placeholders, or one
+5. **`setup-check.mjs`** — an install with unfilled placeholders, or one
    whose `CLAUDE.md` never imports `AGENTS.md`, gets flagged at the start of
    every session until it's fixed. Placeholders don't get forgotten.
-5. **`compact-state.mjs`** — right after compaction it puts the Verify
+6. **`compact-state.mjs`** — right after compaction it puts the Verify
    command, the branch and the changed files back into context, read from
    `AGENTS.md` and git. The summary can drop them; this can't. The goal and
    your decisions still rely on `CLAUDE.md`'s Compact Instructions.
@@ -253,7 +276,7 @@ The cut list *is* the product.
 - **MCP sprawl** — every registered name is startup tax. Three read-only
   agents with non-overlapping jobs; add more only when a workflow repeats.
 - **Tool recommendations in `AGENTS.md`** — `rg`, `jq`, `gh`, fast linters
-  and the rest live in [docs/TOOLS.md](docs/TOOLS.md), which never loads.
+  and the rest live in [docs/tools.md](docs/tools.md), which never loads.
   A tool goes into AGENTS.md Commands only when the project depends on it.
 
 ## Other tools
@@ -272,13 +295,13 @@ Claude Code reads the native paths. Everyone else gets bridges:
   no `Setup pending` section. Outside Claude Code, ask for the merge
   yourself ("run harness-setup").
 - **`.agents` / `.cursor` symlinks** → same folder, zero drift. Visible ≠
-  executable: subagents and `settings.json` deny rules only run in Claude
-  Code. An existing real `.cursor/` is never replaced.
+  executable: subagents, `settings.json` deny rules and the `guard.mjs`
+  hook only run in Claude Code. An existing real `.cursor/` is never replaced.
 - **FreeHand** (Microsoft's alpha agent CLI) reads `AGENTS.md` and Agent
   Skills once you trust the folder, so it needs no extra install step. It
   has no sandbox and no approval step, and `settings.json` deny rules and
   hooks don't apply there: run it in a container. Details in
-  [docs/TOOLS.md](docs/TOOLS.md).
+  [docs/tools.md](docs/tools.md).
 - **`verify-gate.mjs`** uses the command-hook contract most agents now share
   (hook JSON on stdin, exit 2 blocks), so you can wire it into another
   tool's stop hook by hand.
@@ -301,7 +324,7 @@ writes to `AGENTS.md` or `CLAUDE.md` before you approve. It also never reads
 One folder. Update `.claude`, every tool that resolves those paths sees it.
 
 **Why zero dependencies?**
-It copies sixteen files. Extra deps would be someone else's supply chain in your
+It copies eighteen files. Extra deps would be someone else's supply chain in your
 dev setup.
 
 **Where do the rules come from?**

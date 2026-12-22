@@ -25,7 +25,10 @@ than anyone admits.
    stack traces, internal identifiers, other users' data.
 5. **Dependencies.** Run the ecosystem's audit command (`npm audit`,
    `pip-audit`, `cargo audit`, …) and report its real output.
-6. **Report.** Findings ranked by severity, each with a `path:line`
+6. **Agent guards.** If the diff touches `.claude/settings*.json`,
+   `.claude/hooks/`, `.git/hooks/` or CI workflows, confirm no deny rule,
+   hook or check was removed or loosened. A loosened guard is a blocker.
+7. **Report.** Findings ranked by severity, each with a `path:line`
    reference and a concrete fix. State explicitly when a check class did
    not apply (e.g. no network surface). End with `Score: N/10`:
 
@@ -36,7 +39,7 @@ than anyone admits.
    | 5–6 | At least one blocker |
    | ≤4 | Multiple blockers or secrets exposed |
 
-7. **Fix loop.** Below 8/10 (below 9/10 when real user data is involved):
+8. **Fix loop.** Below 8/10 (below 9/10 when real user data is involved):
    apply the fixes — blockers first — then re-run the audit from step 2.
    Cap at 3 rounds; after that, the remaining findings are a human
    decision. Never raise the score without the finding actually fixed.

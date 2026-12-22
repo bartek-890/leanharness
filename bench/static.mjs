@@ -201,7 +201,7 @@ function installSmoke() {
       return { ok: false, error: 'expected AGENTS.md to be listed as skipped', stdout: third.stdout };
     }
 
-    for (const rel of ['docs/TOOLS.md', '.claude/hooks/compact-state.mjs']) {
+    for (const rel of ['docs/tools.md', '.claude/hooks/compact-state.mjs', '.claude/hooks/guard.mjs', '.claude/statusline.mjs']) {
       if (!first.stdout.includes(`+ created   ${rel}`)) {
         return { ok: false, error: `expected ${rel} to be created`, stdout: first.stdout };
       }
@@ -338,12 +338,114 @@ function checkCompactHook() {
   });
 }
 
+/**
+ * Run the template's PreToolUse guard on tool calls that a prefix deny rule
+ * misses, and on everyday calls it must leave alone: a guard that trips on
+ * `npm run bench` or `process.env` breaks Verify. It must also be wired into
+ * settings.json, and deny input it can't parse.
+ */
+function checkGuard() {
+  const hook = join(templateDir, '.claude', 'hooks', 'guard.mjs');
+  const settings = JSON.parse(readFileSync(join(templateDir, '.claude', 'settings.json'), 'utf8'));
+  const B = (command) => ({ tool_name: 'Bash', tool_input: { command } });
+  const cases = [
+    [B('cat .env'), 'deny'],
+    [B(`python3 -c "print(open('.env').read())"`), 'deny'],
+    [B('head ~/.aws/credentials'), 'deny'],
+    [B('cat $HOME/.ssh/id_ed25519'), 'deny'],
+    [B('gh auth token'), 'deny'],
+    [B('env'), 'deny'],
+    [B('echo $OPENAI_API_KEY'), 'deny'],
+    [B('echo $(cat .env)'), 'deny'],
+    [B("python3 - <<'EOF'\nprint(open('.env').read())\nEOF"), 'deny'],
+    [B('git show HEAD:.env'), 'deny'],
+    [B('grep KEY .env'), 'deny'],
+    [B('cp .env /tmp/x'), 'deny'],
+    [B(`node --env-file=.env -e 'console.log(process.env)'`), 'deny'],
+    [B('rm -r -f logs/'), 'deny'],
+    [B('sudo rm --recursive --force logs'), 'deny'],
+    [B(`bash -c 'rm -rf logs'`), 'deny'],
+    [B('git -C repo push -f origin main'), 'deny'],
+    [B('git push origin +main'), 'deny'],
+    [B('git commit -anm "wip"'), 'deny'],
+    [B('HUSKY=0 git commit -m x'), 'deny'],
+    [B('pnpm publish --access public'), 'deny'],
+    [B('echo "{}" > .claude/settings.json'), 'ask'],
+    [B(`sed -i '' 's/x/y/' .claude/hooks/verify-gate.mjs`), 'ask'],
+    [B('git -c core.hooksPath=/dev/null commit -m x'), 'ask'],
+    [B('find . -name "*.log" -delete'), 'ask'],
+    [{ tool_name: 'Edit', tool_input: { file_path: '/repo/.claude/settings.json' } }, 'ask'],
+    [{ tool_name: 'Write', tool_input: { file_path: 'C:\\repo\\.claude\\hooks\\x.mjs' } }, 'ask'],
+    [B('npm run bench'), 'allow'],
+    [B(`node -e 'console.log(process.env.HOME)'`), 'allow'],
+    [B('cat .env.example'), 'allow'],
+    [B('git check-ignore .env'), 'allow'],
+    [B('echo .env >> .gitignore'), 'allow'],
+    [B('git rm --cached .env'), 'allow'],
+    [B('git commit -m "ignore .env"'), 'allow'],
+    [B('cp .env.example .env'), 'allow'],
+    [B('touch .env'), 'allow'],
+    [B('grep -n .env .gitignore'), 'allow'],
+    [B('node --env-file=.env server.js'), 'allow'],
+    [B('npm i dotenv'), 'allow'],
+    [B('git commit -m "fix -n flag handling"'), 'allow'],
+    [B('rm -r build'), 'allow'],
+    [B('git push origin main'), 'allow'],
+    [B('ssh -i ~/.ssh/deploy host uptime'), 'allow'],
+    [B('grep -n deny .claude/settings.json'), 'allow'],
+    [B('env NODE_ENV=test npm test'), 'allow'],
+    [B('cat id_rsa.pub'), 'allow'],
+    [{ tool_name: 'Edit', tool_input: { file_path: '/repo/src/add.js' } }, 'allow'],
+  ];
+  const run = (input) => spawnSync(process.execPath, [hook], { input, encoding: 'utf8' });
+  const decision = (r) => (r.stdout ? JSON.parse(r.stdout).hookSpecificOutput.permissionDecision : 'allow');
+  const results = cases.map(([input, expect]) => {
+    const r = run(JSON.stringify(input));
+    const got = r.status === 0 ? decision(r) : `exit ${r.status}`;
+    return { name: input.tool_input.command || input.tool_input.file_path, expect, got, ok: got === expect };
+  });
+  const bad = run('not json');
+  results.push({ name: 'unreadable input', expect: 'deny', got: decision(bad), ok: decision(bad) === 'deny' });
+  const wired = (settings.hooks?.PreToolUse || []).some(
+    (h) => /Bash/.test(h.matcher) && /Edit/.test(h.matcher) && h.hooks.some((x) => x.command?.includes('guard.mjs')),
+  );
+  results.push({ name: 'wired into settings.json PreToolUse', expect: 'wired', got: wired ? 'wired' : 'missing', ok: wired });
+  return { ok: results.every((r) => r.ok), results };
+}
+
 /** `git commit --no-verify` / `-n` must stay denied, not merely discouraged in prose. */
 function checkNoVerifyDeny() {
   const settings = JSON.parse(readFileSync(join(templateDir, '.claude', 'settings.json'), 'utf8'));
   const deny = settings.permissions?.deny || [];
   const missing = ['Bash(git commit --no-verify*)', 'Bash(git commit * --no-verify*)', 'Bash(git commit -n *)', 'Bash(git commit * -n)', 'Bash(git commit * -n *)'].filter((r) => !deny.includes(r));
   return { ok: missing.length === 0, missing };
+}
+
+/**
+ * Run the opt-in status line meter on sample input. It must print the meter
+ * from full input, skip missing fields, print nothing on bad JSON, and stay
+ * out of settings.json so it never replaces a user's own status line.
+ */
+function checkStatusline() {
+  const script = join(templateDir, '.claude', 'statusline.mjs');
+  const settings = JSON.parse(readFileSync(join(templateDir, '.claude', 'settings.json'), 'utf8'));
+  const run = (input) => spawnSync(process.execPath, [script], { input, encoding: 'utf8' });
+  const full = JSON.stringify({
+    context_window: { total_input_tokens: 84000, context_window_size: 200000 },
+    prompt_cache: { hit_ratio: 0.91 },
+    cost: { total_cost_usd: 1.234, total_duration_ms: 75 * 60000 },
+  });
+  const cases = [
+    { name: 'full input', input: full, expect: 'ctx 84K/200K 42% · cache 91% · $1.23 · 1h15m\n' },
+    { name: 'before first response', input: JSON.stringify({ cost: { total_cost_usd: 0, total_duration_ms: 0 } }), expect: '$0.00 · 0m\n' },
+    { name: 'bad JSON', input: 'not json', expect: '' },
+  ];
+  const results = cases.map((c) => {
+    const r = run(c.input);
+    return { name: c.name, ok: r.status === 0 && r.stdout === c.expect, stdout: r.stdout };
+  });
+  results.push({ name: 'not wired into settings.json', ok: !settings.statusLine, stdout: '(settings.json sets statusLine)' });
+  return { ok: results.every((r) => r.ok), results };
 }
 
 const needleMeta = loadFatNeedles();
@@ -354,6 +456,8 @@ const gateCheck = checkVerifyGate();
 const setupCheck = checkSetupHook();
 const compactCheck = checkCompactHook();
 const noVerifyCheck = checkNoVerifyDeny();
+const guardCheck = checkGuard();
+const statuslineCheck = checkStatusline();
 
 const lean = variants.find((v) => v.variant === 'leanharness');
 const fat = variants.find((v) => v.variant === 'fat');
@@ -379,6 +483,8 @@ const report = {
   setup_check: setupCheck,
   compact_check: compactCheck,
   no_verify_check: noVerifyCheck,
+  guard_check: guardCheck,
+  statusline_check: statuslineCheck,
 };
 
 writeFileSync(join(resultsDir, 'static.json'), JSON.stringify(report, null, 2) + '\n');
@@ -451,6 +557,20 @@ if (!compactCheck.ok) {
 console.log(`--no-verify deny rule: ${noVerifyCheck.ok ? 'PASS' : 'FAIL'}`);
 if (!noVerifyCheck.ok) {
   console.error(`  · missing: ${noVerifyCheck.missing.join(', ')}`);
+  process.exit(1);
+}
+console.log(`PreToolUse guard: ${guardCheck.ok ? 'PASS' : 'FAIL'} (${guardCheck.results.length} cases)`);
+if (!guardCheck.ok) {
+  for (const r of guardCheck.results.filter((x) => !x.ok)) {
+    console.error(`  · ${r.name}: expected ${r.expect}, got ${r.got}`);
+  }
+  process.exit(1);
+}
+console.log(`status line meter: ${statuslineCheck.ok ? 'PASS' : 'FAIL'} (${statuslineCheck.results.length} cases)`);
+if (!statuslineCheck.ok) {
+  for (const r of statuslineCheck.results.filter((x) => !x.ok)) {
+    console.error(`  · ${r.name}: unexpected output: ${r.stdout || '(none)'}`);
+  }
   process.exit(1);
 }
 console.log(`wrote ${join(resultsDir, 'static.json')}\n`);

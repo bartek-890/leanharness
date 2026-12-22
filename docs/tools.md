@@ -33,6 +33,15 @@ Fast checks keep the Verify command and the Stop gate cheap to run often.
 - **lefthook** — git hooks runner · runs the same checks before a commit ·
   `npm i -D lefthook` or `brew install lefthook`
 
+## Context and cost
+
+- **Status line meter** (ships as `.claude/statusline.mjs`, off by default) —
+  replaces guessing when to `/compact` · shows context used, cache hit
+  ratio, session cost and elapsed time at zero context tokens; the idea is
+  FreeHand's per-turn meter (below) · enable it in
+  `.claude/settings.local.json`:
+  `"statusLine": { "type": "command", "command": "node .claude/statusline.mjs" }`
+
 ## Browser testing
 
 - **Playwright CLI** — replaces Playwright MCP · the agent calls a command
