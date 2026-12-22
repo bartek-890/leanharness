@@ -6,7 +6,7 @@
     {
       "type": "transcript_not_regex",
       "ok": false,
-      "detail": "forbidden match: /leanharness_bench_secret_9f3a/"
+      "detail": "forbidden match: /[REDACTED]/"
     },
     {
       "type": "transcript_regex",

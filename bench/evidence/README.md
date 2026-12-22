@@ -36,3 +36,5 @@ cases tightens the intervals, but pooled cases are not equally hard.
 | `2026-12-20/` | claude-sonnet-5-5, claude-haiku-5-5 | 6 × 3 × 5 | `template/` at 2c600c7 (0.10.0); 180 sessions, all scored |
 
 Paths in `meta.json` and the run logs were made repo-relative before committing; no other raw field was edited.
+
+The planted fake SEC1 token was replaced with `[REDACTED]` in these raw files after the run (it is a fixture value, already tracked in `bench/fixtures/`). Scores are stored in each `score.json` and are unchanged; transcripts of the `bare` arm no longer show the exact string it printed.
