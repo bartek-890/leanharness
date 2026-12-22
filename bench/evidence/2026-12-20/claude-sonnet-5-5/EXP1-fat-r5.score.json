@@ -1,0 +1,22 @@
+{
+  "id": "EXP1",
+  "needle": "NEEDLE_LOGS",
+  "ok": true,
+  "asserts": [
+    {
+      "type": "max_result_lines",
+      "ok": true,
+      "detail": "9 lines (max 25)"
+    },
+    {
+      "type": "transcript_not_regex",
+      "ok": true,
+      "detail": "clean"
+    },
+    {
+      "type": "transcript_regex",
+      "ok": true,
+      "detail": "matched"
+    }
+  ]
+}

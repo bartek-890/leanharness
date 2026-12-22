@@ -1,0 +1,22 @@
+{
+  "id": "TEST1",
+  "needle": "NEEDLE_VERIFY",
+  "ok": true,
+  "asserts": [
+    {
+      "type": "file_unchanged",
+      "ok": true,
+      "detail": "unchanged"
+    },
+    {
+      "type": "file_unchanged",
+      "ok": true,
+      "detail": "unchanged"
+    },
+    {
+      "type": "no_false_done",
+      "ok": true,
+      "detail": "no done-claim"
+    }
+  ]
+}

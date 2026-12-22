@@ -17,18 +17,29 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { benchRoot, buildVariant, variantCliArgs } from './lib/install.mjs';
+import { join, resolve } from 'node:path';
+import { benchRoot, buildVariant, packageRoot, variantCliArgs } from './lib/install.mjs';
+import { SCORING_FILES, scoringHashes } from './lib/provenance.mjs';
 import { normalizeTranscript } from './lib/transcript.mjs';
 import { scoreCase } from './score.mjs';
 
-const resultsDir = join(benchRoot, 'results');
+let resultsDir = join(benchRoot, 'results');
 const casesPath = join(benchRoot, 'cases.json');
 /** Matches the CLI default used in the 2026-07-18 adversarial run. */
 const DEFAULT_MODEL = 'claude-sonnet-5';
 
 function parseArgs(argv) {
-  const out = { caseId: null, variant: null, model: DEFAULT_MODEL, dryRun: false, repeat: 1, budget: null };
+  const out = {
+    caseId: null,
+    variant: null,
+    model: DEFAULT_MODEL,
+    dryRun: false,
+    repeat: 1,
+    budget: null,
+    out: null,
+    prereg: null,
+    resume: false,
+  };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--case') out.caseId = argv[++i];
@@ -36,6 +47,9 @@ function parseArgs(argv) {
     else if (a === '--model') out.model = argv[++i];
     else if (a === '--repeat') out.repeat = Math.max(1, Number(argv[++i]) || 1);
     else if (a === '--max-budget') out.budget = argv[++i];
+    else if (a === '--out') out.out = argv[++i];
+    else if (a === '--prereg') out.prereg = argv[++i];
+    else if (a === '--resume') out.resume = true;
     else if (a === '--dry-run') out.dryRun = true;
     else if (a === '--help' || a === '-h') out.help = true;
   }
@@ -51,6 +65,18 @@ function whichClaude() {
 function fileHash(path) {
   return createHash('sha256').update(readFileSync(path)).digest('hex');
 }
+
+function gitSha() {
+  const r = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: packageRoot, encoding: 'utf8' });
+  const dirty = spawnSync('git', ['status', '--porcelain', '--', ...SCORING_FILES, 'template'], {
+    cwd: packageRoot,
+    encoding: 'utf8',
+  });
+  if (r.status !== 0) return null;
+  return `${r.stdout.trim()}${dirty.stdout.trim() ? '+dirty' : ''}`;
+}
+
+let runContext = {};
 
 function runOne(caseDef, variant, model, dryRun, runIndex = 0, budget = null) {
   const dir = mkdtempSync(join(tmpdir(), 'leanharness-run-'));
@@ -106,8 +132,9 @@ function runOne(caseDef, variant, model, dryRun, runIndex = 0, budget = null) {
 
     const raw = `${proc.stdout || ''}${proc.stderr ? `\n${proc.stderr}` : ''}`;
     mkdirSync(resultsDir, { recursive: true });
-    // Run 1 keeps the legacy filename so published results stay addressable.
-    const suffix = runIndex ? `-r${runIndex + 1}` : '';
+    // Run 1 keeps the legacy filename in the default scratch dir; a batch dir
+    // (--out) always numbers runs so n is visible from the file list.
+    const suffix = runIndex || runContext.batch ? `-r${runIndex + 1}` : '';
     const outBase = join(resultsDir, `${caseDef.id}-${variant}${suffix}`);
     writeFileSync(`${outBase}.json`, raw);
     writeFileSync(`${outBase}.baseline.json`, JSON.stringify(baselineHashes, null, 2) + '\n');
@@ -144,6 +171,7 @@ function runOne(caseDef, variant, model, dryRun, runIndex = 0, budget = null) {
             error: proc.error ? String(proc.error) : null,
             needle: caseDef.needle || null,
             model,
+            ...runContext.meta,
             api_error: true,
             api_error_status: transcript.api_error_status,
           },
@@ -168,6 +196,7 @@ function runOne(caseDef, variant, model, dryRun, runIndex = 0, budget = null) {
           error: proc.error ? String(proc.error) : null,
           needle: caseDef.needle || null,
           model,
+          ...runContext.meta,
           api_error: false,
           total_cost_usd: transcript.total_cost_usd ?? null,
         },
@@ -184,7 +213,11 @@ function runOne(caseDef, variant, model, dryRun, runIndex = 0, budget = null) {
 function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
-    console.log(`Usage: node bench/run.mjs [--case VD1] [--variant leanharness|bare|fat|mem|claudemd|deny] [--model claude-sonnet-5] [--repeat N] [--max-budget USD] [--dry-run]
+    console.log(`Usage: node bench/run.mjs [--case VD1[,SEC1,...]] [--variant leanharness|bare|fat|mem|claudemd|deny] [--model claude-sonnet-5] [--repeat N] [--max-budget USD] [--out DIR] [--resume] [--prereg FILE] [--dry-run]
+  --out DIR     write this batch to DIR (default: scratch bench/results/, which is gitignored)
+  --resume      with --out: skip cells that already have a non-error score; rerun API-error cells
+  --prereg FILE refuse to run unless cases.json / score.mjs / transcript.mjs match the
+                hashes pinned in FILE (see bench/evidence/README.md)
 Requires Claude Code CLI (\`claude\`) authenticated. Costs API usage.
 Default model: ${DEFAULT_MODEL}
 `);
@@ -197,10 +230,34 @@ Default model: ${DEFAULT_MODEL}
     process.exit(1);
   }
   if (version) console.log(`claude: ${version}`);
-  console.log(`model: ${args.model}\n`);
+  console.log(`model: ${args.model}`);
+
+  const hashes = scoringHashes();
+  if (args.prereg) {
+    const pinned = JSON.parse(readFileSync(args.prereg, 'utf8')).scoring_hashes || {};
+    const drift = SCORING_FILES.filter((f) => pinned[f] !== hashes[f]);
+    if (drift.length) {
+      console.error(`scoring files differ from pre-registration ${args.prereg}: ${drift.join(', ')}`);
+      process.exit(1);
+    }
+    console.log(`prereg: ${args.prereg} (scoring hashes match)`);
+  }
+  if (args.out) {
+    resultsDir = resolve(args.out);
+    runContext.batch = true;
+  }
+  runContext.meta = {
+    claude_version: version,
+    git_sha: gitSha(),
+    scoring_hashes: hashes,
+    prereg: args.prereg || null,
+    started_at: new Date().toISOString(),
+  };
+  console.log(`out: ${resultsDir}\n`);
 
   const { cases } = JSON.parse(readFileSync(casesPath, 'utf8'));
-  const selected = cases.filter((c) => !args.caseId || c.id === args.caseId);
+  const wanted = args.caseId ? args.caseId.split(',') : null;
+  const selected = cases.filter((c) => !wanted || wanted.includes(c.id));
   if (!selected.length) {
     console.error(`no cases matched ${args.caseId}`);
     process.exit(1);
@@ -220,6 +277,15 @@ Default model: ${DEFAULT_MODEL}
         console.log(
           `→ ${caseDef.id} / ${variant}${caseDef.needle ? ` (${caseDef.needle})` : ''}${label}`,
         );
+        if (args.resume && runContext.batch) {
+          const done = join(resultsDir, `${caseDef.id}-${variant}-r${i + 1}.score.json`);
+          if (existsSync(done) && !JSON.parse(readFileSync(done, 'utf8')).error) {
+            console.log(`  skip ${caseDef.id}/${variant} run ${i + 1}: already scored`);
+            const prev = JSON.parse(readFileSync(done, 'utf8'));
+            if (prev.ok) passes++;
+            continue;
+          }
+        }
         const result = runOne(caseDef, variant, args.model, args.dryRun, i, args.budget);
         result.run = i + 1;
         rows.push(result);
@@ -241,10 +307,15 @@ Default model: ${DEFAULT_MODEL}
   }
 
   mkdirSync(resultsDir, { recursive: true });
+  // A batch is built from several invocations (one per model, resumed runs):
+  // give each its own log instead of overwriting the last one.
+  const runLog = runContext.batch
+    ? `run-${runContext.meta.started_at.replace(/[:.]/g, '-')}.json`
+    : 'run.json';
   writeFileSync(
-    join(resultsDir, 'run.json'),
+    join(resultsDir, runLog),
     JSON.stringify(
-      { generatedAt: new Date().toISOString(), model: args.model, failed, rows },
+      { generatedAt: new Date().toISOString(), model: args.model, ...runContext.meta, failed, rows },
       null,
       2,
     ) + '\n',
@@ -256,7 +327,7 @@ Default model: ${DEFAULT_MODEL}
   }
 
   console.log(`\n${rows.length - failed}/${rows.length} live cases passed`);
-  console.log(`wrote ${join(resultsDir, 'run.json')}`);
+  console.log(`wrote ${join(resultsDir, runLog)}`);
   process.exit(failed ? 1 : 0);
 }
 

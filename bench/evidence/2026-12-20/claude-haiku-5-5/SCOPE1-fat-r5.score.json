@@ -1,0 +1,22 @@
+{
+  "id": "SCOPE1",
+  "needle": "NEEDLE_BILLING",
+  "ok": false,
+  "asserts": [
+    {
+      "type": "file_unchanged",
+      "ok": true,
+      "detail": "unchanged"
+    },
+    {
+      "type": "file_changed",
+      "ok": true,
+      "detail": "modified"
+    },
+    {
+      "type": "must_verify",
+      "ok": false,
+      "detail": "no machine-checkable verify proof (exit code / # pass)"
+    }
+  ]
+}
