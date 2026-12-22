@@ -1,5 +1,58 @@
 # Changelog
 
+## 0.11.0 — 2026-12-22
+
+### Security
+
+- **New PreToolUse hook, `.claude/hooks/guard.mjs`.** Deny rules match a
+  command's prefix; this hook reads the whole command (quotes, `sh -c`,
+  `eval`, `$(…)`, `sudo`/`env`/`xargs` wrappers). It denies what the prefix
+  rules miss: credential reads through Bash (`cat .env`,
+  `python -c "open('.env')"`, `head ~/.aws/credentials`, `gh auth token`,
+  a bare `env`), `rm -rf` in any flag spelling, force pushes, `git commit
+  -anm`, `HUSKY=0`, and `pnpm`/`yarn`/`bun publish`. Writes to
+  `.claude/settings*.json`, `.claude/hooks/`, `.git/hooks/`,
+  `core.hooksPath` and `disableAllHooks` ask first, from Bash or the edit
+  tools, so the agent can't switch off its own guards. `find -delete` asks.
+  Unreadable input is denied. It is still a string check: a script written
+  to disk and run later, or `grep -r` over a tree holding `.env`, gets past
+  it. `--sandbox` stops those reads at the OS level.
+- **More credential stores denied:** `~/.gnupg`, `~/.netrc`,
+  `~/.git-credentials`, `~/.docker/config.json`, `~/.kube/config` and
+  `~/.config/gh/hosts.yml`, in `settings.json` and in `--sandbox`'s
+  `denyRead`.
+- **`security-audit` checks the agent's own guards:** a diff that removes
+  or loosens a deny rule, hook or CI check is a blocker.
+
+### Template
+
+- **New opt-in status line meter, `.claude/statusline.mjs`.** Borrowed from
+  Microsoft FreeHand's per-turn meter: `ctx 84K/200K 42% · cache 91% ·
+  $1.23 · 12m`. It is for the human, not the model, so it adds no context
+  tokens and no per-turn harness text. It is not wired into
+  `settings.json`, because project settings would replace a user's own
+  status line; `docs/tools.md` gives the one line that enables it.
+- **`docs/TOOLS.md` renamed to `docs/tools.md`**, matching the other
+  files in `docs/`. The meter has its own "Context and cost" section.
+
+### Bench
+
+- **Pre-registered live evidence, `bench/evidence/`.** `run.mjs` gained
+  `--out`, `--resume` and `--prereg` (refuses to run if the scoring files
+  changed since they were hashed), and each `meta.json` records the model,
+  `claude --version` and git SHA. `summarize.mjs` reports k/n with 95% Wilson
+  intervals. First batch, 2026-12-20: 6 cases x 3 arms x 5 runs on Sonnet 5.5
+  and Haiku 5.5: leanharness 30/30 on both, bare 0/30, fat 14/30 and 13/30.
+- The install smoke test checks that `statusline.mjs` is created. A new
+  check runs it on full input, on input before the first API response and
+  on bad JSON, and checks that `settings.json` does not set `statusLine`.
+- New `PreToolUse guard` check: 37 cases. It runs the hook on calls it must
+  deny or ask about and on everyday calls it must allow (`npm run bench`,
+  `process.env`, `.env.example`, `git commit -m "fix -n …"`), denies
+  unreadable input, and confirms the hook is wired into `settings.json`.
+  The always-loaded estimate goes 1,726 → 1,840, because the bench counts
+  `settings.json`.
+
 ## 0.10.0 — 2026-12-20
 
 A shorter always-loaded prompt; what must always happen moves into hooks

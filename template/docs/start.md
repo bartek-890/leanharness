@@ -36,7 +36,7 @@ IDEA → PLAN (strongest model) → BUILD (loop per feature)
 4. Optional but recommended: `npx leanharness --sandbox` or `/sandbox`
    (fewer permission prompts, OS-level boundaries), `--ci` to run Verify on
    every PR, and `/permissions` to see what the agent may do.
-5. Optional: install the CLI tools in [TOOLS.md](./TOOLS.md) (`rg`, `jq`,
+5. Optional: install the CLI tools in [tools.md](./tools.md) (`rg`, `jq`,
    `gh`, a fast linter) — faster agent runs, fewer tokens.
 
 **Agent rule:** if asked to scaffold a new project for a stack that has an
