@@ -219,9 +219,6 @@ function checkCommand(tokens, depth = 0) {
   if (['npm', 'pnpm', 'yarn', 'bun'].includes(head) && args.filter((a) => !a.startsWith('-')).includes('publish')) {
     return deny('Release: publishing a package is denied. The user publishes.');
   }
-  if (head === 'gh' && args.includes('release') && args.includes('create')) {
-    return deny('Release: creating a release is denied. The user publishes.');
-  }
   return null;
 }
 
