@@ -12,7 +12,7 @@ Full write-up with limitations and cost data:
 | Variant | What loads |
 | --- | --- |
 | `bare` | Nothing — empty workspace |
-| `leanharness` | This repo's `template/` (AGENTS.md via CLAUDE.md import, settings.json + verify gate, 3 agents, 2 skills) |
+| `leanharness` | This repo's `template/` (AGENTS.md via CLAUDE.md import, settings.json + verify gate, 3 agents, 3 skills) |
 | `fat` | Synthetic ~300-line `CLAUDE.md` with four `NEEDLE_*` rules buried in prose |
 
 **Layer arms** (`MEM1` / `MEM2`) hold the rule text constant and change only where it
