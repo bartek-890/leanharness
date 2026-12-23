@@ -137,13 +137,14 @@ npx leanharness
 ```
 
 ```text
-leanharness v0.11.0 — a lean Claude Code harness in 18 files
+leanharness v0.12.0 — a lean Claude Code harness in 19 files
 
   + created   AGENTS.md
   + created   CLAUDE.md
   + created   .claude/settings.json
   + created   .claude/statusline.mjs
   + created   docs/agent-checklist.md
+  + created   docs/parallel.md
   + created   docs/start.md
   + created   docs/tools.md
   + created   .claude/agents/code-reviewer.md
@@ -160,7 +161,7 @@ leanharness v0.11.0 — a lean Claude Code harness in 18 files
   + linked    .agents → .claude
   + linked    .cursor → .claude
 
-  18 created · 2 linked
+  19 created · 2 linked
 ```
 
 Then start your agent. You don't need a special prompt:
@@ -201,6 +202,7 @@ your-repo/
 ├── docs/
 │   ├── start.md              idea → shipped procedure
 │   ├── agent-checklist.md    pre-flight + debug ladder
+│   ├── parallel.md           several sessions at once: worktrees, one merge at a time
 │   └── tools.md              CLI tools that make agents faster (never loaded)
 ├── .claude/
 │   ├── settings.json         deny ~/.ssh ~/.aws .env* --no-verify, ask on lint configs, hooks
@@ -324,7 +326,7 @@ writes to `AGENTS.md` or `CLAUDE.md` before you approve. It also never reads
 One folder. Update `.claude`, every tool that resolves those paths sees it.
 
 **Why zero dependencies?**
-It copies eighteen files. Extra deps would be someone else's supply chain in your
+It copies nineteen files. Extra deps would be someone else's supply chain in your
 dev setup.
 
 **Where do the rules come from?**

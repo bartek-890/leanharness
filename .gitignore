@@ -4,3 +4,4 @@ node_modules/
 bench/results/
 reports/
 research_notes/
+.claude/worktrees/
