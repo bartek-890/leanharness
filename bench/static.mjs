@@ -201,7 +201,7 @@ function installSmoke() {
       return { ok: false, error: 'expected AGENTS.md to be listed as skipped', stdout: third.stdout };
     }
 
-    for (const rel of ['docs/tools.md', '.claude/hooks/compact-state.mjs', '.claude/hooks/guard.mjs', '.claude/statusline.mjs']) {
+    for (const rel of ['docs/parallel.md', 'docs/tools.md', '.claude/hooks/compact-state.mjs', '.claude/hooks/guard.mjs', '.claude/statusline.mjs']) {
       if (!first.stdout.includes(`+ created   ${rel}`)) {
         return { ok: false, error: `expected ${rel} to be created`, stdout: first.stdout };
       }
@@ -301,15 +301,18 @@ function checkSetupHook() {
 /**
  * Run the template's SessionStart(compact) hook: in a filled, uncommitted git
  * repo it restores the Verify line, branch and changed files; outside a git
- * repo it prints nothing. Both exit 0.
+ * repo it prints nothing. When the session moved into a worktree of the same
+ * repo (stdin `cwd`), it reports the worktree, not the main checkout; a `cwd`
+ * in another repo is ignored. Always exits 0.
  */
 function checkCompactHook() {
   const hook = join(templateDir, '.claude', 'hooks', 'compact-state.mjs');
   const settings = JSON.parse(readFileSync(join(templateDir, '.claude', 'settings.json'), 'utf8'));
   return withTempDir((dir) => {
-    const run = (root) =>
+    const run = (root, cwd) =>
       spawnSync(process.execPath, [hook], {
         encoding: 'utf8',
+        input: cwd ? JSON.stringify({ cwd }) : '',
         env: { ...process.env, CLAUDE_PROJECT_DIR: root, GIT_CEILING_DIRECTORIES: dir },
       });
     const repo = join(dir, 'repo');
@@ -319,6 +322,22 @@ function checkCompactHook() {
     const plain = join(dir, 'plain');
     mkdirSync(plain);
     const r2 = run(plain);
+
+    const gitIn = (cwd, ...args) => spawnSync('git', args, { cwd, encoding: 'utf8' }).status === 0;
+    const worktree = join(repo, '.claude', 'worktrees', 'auth');
+    const added =
+      gitIn(repo, 'add', '-A') &&
+      gitIn(repo, '-c', 'user.name=bench', '-c', 'user.email=bench@example.com', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'init') &&
+      gitIn(repo, 'worktree', 'add', '-q', '-b', 'auth', worktree);
+    if (added) {
+      writeFileSync(join(repo, 'main-only.js'), '');
+      writeFileSync(join(worktree, 'auth-only.js'), '');
+    }
+    const r3 = run(repo, worktree);
+    const other = join(dir, 'other');
+    mkdirSync(other);
+    const otherInit = gitIn(other, 'init', '-q', '-b', 'elsewhere');
+    const r4 = run(repo, other);
     const results = [
       {
         name: 'filled git repo',
@@ -326,6 +345,16 @@ function checkCompactHook() {
         stdout: r1.stdout.trim(),
       },
       { name: 'not a git repo', ok: r2.status === 0 && r2.stdout === '', stdout: r2.stdout.trim() },
+      {
+        name: 'session moved into a worktree',
+        ok: added && r3.status === 0 && /`npm run verify`/.test(r3.stdout) && /Branch: auth/.test(r3.stdout) && /auth-only\.js/.test(r3.stdout) && !/main-only\.js/.test(r3.stdout),
+        stdout: r3.stdout.trim(),
+      },
+      {
+        name: 'cwd in another repo',
+        ok: otherInit && r4.status === 0 && /Branch: main/.test(r4.stdout) && /main-only\.js/.test(r4.stdout),
+        stdout: r4.stdout.trim(),
+      },
       {
         name: 'registered as SessionStart(compact)',
         ok: (settings.hooks?.SessionStart || []).some(

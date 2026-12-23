@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.12.0 — 2026-12-23
+
+### Template
+
+- **New guide, `docs/parallel.md`:** running several Claude Code sessions on
+  one repo. One worktree, branch and PR per task, and one merge at a time,
+  plus what worktrees don't isolate (shared files, contracts, ports,
+  databases). Linked from Stage 2 of `docs/start.md`; it is not loaded into
+  context.
+- **Fix: `compact-state.mjs` reported the wrong checkout** after a session
+  moved into a worktree. It gave the main checkout's branch and changed
+  files, because `CLAUDE_PROJECT_DIR` stays at the start directory. It now
+  uses the hook input's `cwd` when that belongs to the same repo.
+
+### Bench
+
+- The compact-state check runs the hook with `cwd` in a real worktree and in
+  an unrelated repo. The install smoke test checks that `docs/parallel.md`
+  is created.
+
 ## 0.11.0 — 2026-12-22
 
 ### Security

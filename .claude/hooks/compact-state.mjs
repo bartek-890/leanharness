@@ -5,6 +5,10 @@
 // session can only come from the model: CLAUDE.md's Compact Instructions
 // cover those.
 //
+// CLAUDE_PROJECT_DIR keeps pointing at the start directory when a session
+// moves into a worktree; the hook input's `cwd` follows it. So git runs in
+// `cwd` when that is a checkout of the same repo.
+//
 // Contract: plain stdout on exit 0 is added to the session context. Always
 // exits 0; on any failure it prints nothing.
 
@@ -13,8 +17,18 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
-const git = (...args) =>
-  execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+const gitIn = (cwd, ...args) =>
+  execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+
+let checkout = root;
+try {
+  const { cwd } = JSON.parse(readFileSync(0, 'utf8'));
+  const commonDir = (dir) => gitIn(dir, 'rev-parse', '--path-format=absolute', '--git-common-dir');
+  if (cwd && commonDir(cwd) === commonDir(root)) checkout = cwd;
+} catch {
+  // no usable input, or cwd is not in a git repo: stay on the project directory
+}
+const git = (...args) => gitIn(checkout, ...args);
 
 try {
   // Works before the first commit too; empty on a detached HEAD.

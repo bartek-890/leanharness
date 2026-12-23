@@ -107,6 +107,9 @@ Hands-off variants:
 - `/loop` — re-runs a prompt on an interval; for recurring chores, not
   one-off features.
 
+Several features at once? Give each session its own worktree and merge one
+branch at a time: [parallel.md](./parallel.md).
+
 **Agent rule:** one feature per session. If asked to start feature B with
 feature A's context still loaded, suggest `/clear` first.
 
