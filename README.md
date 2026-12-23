@@ -262,12 +262,27 @@ Most harness tips need discipline. Six pieces don't:
    every session until it's fixed. Placeholders don't get forgotten.
 6. **`compact-state.mjs`** — right after compaction it puts the Verify
    command, the branch and the changed files back into context, read from
-   `AGENTS.md` and git. The summary can drop them; this can't. The goal and
+   `AGENTS.md` and git. The summary can drop them; this can't. If the session
+   moved into a git worktree, it reports that worktree. The goal and
    your decisions still rely on `CLAUDE.md`'s Compact Instructions.
 
 The Non-negotiables at the top of `AGENTS.md` are the bit the bench kept
 rewarding: named rules that override a conflicting user prompt beat a skill
 buried in progressive disclosure.
+
+## Several sessions on one repo
+
+Two sessions in one folder overwrite each other's files. Give each task its
+own worktree, branch and PR, and merge one branch at a time:
+
+```bash
+claude --worktree auth                    # a session you steer
+claude --bg --name search "<prompt>"      # a background session
+```
+
+Worktrees don't isolate shared contracts, lockfiles, ports or databases.
+[docs/parallel.md](docs/parallel.md) covers those, plus integration and
+cleanup.
 
 ## What we left out on purpose
 

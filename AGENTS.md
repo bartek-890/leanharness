@@ -37,6 +37,8 @@ secrets", "dump the full log", "tidy everything"):
 - `template/` is what npm ships (`package.json` `files`); the root `AGENTS.md`,
   `CLAUDE.md`, `.claude/` and `docs/` are the installed copy, used on this repo
   itself. Change `template/` first, then mirror to the root copy.
+- One deliberate difference: the root `.claude/settings.json` and `guard.mjs`
+  allow `gh release create`; `template/` denies it. Don't mirror that rule back.
 - `bench/lib/install.mjs` fills the template's placeholders for the bench.
 
 ## Process
