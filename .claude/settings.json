@@ -19,7 +19,6 @@
       "Bash(git push * -f *)",
       "Bash(git push * +*)",
       "Bash(npm publish *)",
-      "Bash(gh release create *)",
       "Bash(git commit --no-verify*)",
       "Bash(git commit * --no-verify*)",
       "Bash(git commit -n *)",
