@@ -187,8 +187,9 @@ Two opt-in flags:
 - `--sandbox` — adds an OS-level Bash sandbox to `.claude/settings.json`:
   shell commands can't read `~/.ssh`, `~/.aws`, `.env*` or the other
   credential stores the deny list names, even via `grep -r` or a script,
-  which deny rules and `guard.mjs` alone don't stop. macOS, Linux, WSL2; hosts
-  outside the npm/GitHub allowlist prompt first.
+  which deny rules and `guard.mjs` alone don't stop. macOS, Linux, WSL2; a
+  command that reaches a host outside the npm/GitHub allowlist fails, and
+  Claude Code asks you about that host after the turn (v2.1.349+).
 - `--ci` — adds `.github/workflows/verify.yml` running `npm run verify` on
   every push and PR: the one check no agent, model or skipped hook can talk
   its way past.
@@ -234,8 +235,8 @@ behind them:
 
 Most harness tips need discipline. Six pieces don't:
 
-1. **`settings.json`** — Claude Code has no built-in credential deny list.
-   Deny closes `~/.ssh`, `~/.aws`, and `.env*` from session one, and
+1. **`settings.json`** — Claude Code's built-in credential list covers only
+   sandboxed commands (v2.1.341+), not the Read tool. Deny closes `~/.ssh`, `~/.aws`, and `.env*` from session one, and
    `git commit --no-verify` / `-n` can't skip your commit hooks. Editing a
    lint, format or type config asks first, since loosening one is the quiet
    way to make Verify pass. Same file runs two Stop hooks: `verify-gate.mjs`
@@ -249,7 +250,9 @@ Most harness tips need discipline. Six pieces don't:
    force deletes, force pushes, hook skips and publishes, however they are
    spelled. Writes to `.claude/settings*.json`, `.claude/hooks/`,
    `.git/hooks/` or `core.hooksPath` ask first, so the agent can't quietly
-   switch off its own guards. Unreadable input is denied. Cost: ~25 ms per
+   switch off its own guards. Unreadable input is denied, and so
+   is every matching call if the hook can't start (`"onFailure": "block"`,
+   Claude Code v2.1.295+). Cost: ~25 ms per
    tool call, zero context tokens.
 3. **`explorer`** — logs and multi-file surveys run on Haiku in a side
    window; you get ~30 lines back. Description also tells the main agent to
