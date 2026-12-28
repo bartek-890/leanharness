@@ -36,6 +36,9 @@ Write the prompt in four lines:
 - For unattended runs, hand the **Done when** line to `/goal` — the session
   keeps working until a separate evaluator confirms the condition from the
   transcript, so the proof must land there.
+- `claude -p` can exit 0 after a refused command. In scripts, check the
+  result itself (`git diff`, Verify) and `permission_denials` in the
+  `--output-format json` output, not just the exit code.
 - Same instructions pasted three times? Codify them as a skill:
   `.claude/skills/<name>/SKILL.md` — copy the frontmatter shape of
   `verify-done`, and make the description say *when* to use it.

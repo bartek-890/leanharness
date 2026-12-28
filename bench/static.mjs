@@ -439,6 +439,10 @@ function checkGuard() {
     (h) => /Bash/.test(h.matcher) && /Edit/.test(h.matcher) && h.hooks.some((x) => x.command?.includes('guard.mjs')),
   );
   results.push({ name: 'wired into settings.json PreToolUse', expect: 'wired', got: wired ? 'wired' : 'missing', ok: wired });
+  // Without this a guard that can't start (file gone, no node) lets the call through.
+  const closed = (settings.hooks?.PreToolUse || []).flatMap((h) => h.hooks).filter((x) => x.command?.includes('guard.mjs'));
+  const blocks = closed.length > 0 && closed.every((x) => x.onFailure === 'block');
+  results.push({ name: 'guard hook sets onFailure: block', expect: 'block', got: blocks ? 'block' : 'missing', ok: blocks });
   return { ok: results.every((r) => r.ok), results };
 }
 

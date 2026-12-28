@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.12.1 — 2026-12-28
+
+### Security
+
+- **The guard hook now fails closed.** `guard.mjs` already denied input it
+  couldn't read, but if it never started (file missing, no `node` on the
+  path) or timed out, Claude Code let the action through. The PreToolUse
+  entry in `.claude/settings.json` now sets `"onFailure": "block"`. Needs
+  Claude Code v2.1.295 or later. Existing installs: add that line by hand,
+  because the installer never touches a file you already have.
+
+### Docs
+
+- `--sandbox` no longer promises fewer permission prompts: since v2.1.324
+  sandboxed commands still ask unless `sandbox.autoAllowBashIfSandboxed` is
+  `true`. The README and `--help` also describe what now happens with a host
+  outside the allowlist (v2.1.349).
+- README: Claude Code does have a built-in credential list since v2.1.341,
+  but only for sandboxed commands. The deny rules still cover the Read tool.
+- `docs/agent-checklist.md`: `claude -p` can exit 0 after a refused command,
+  so check the result and `permission_denials`.
+
+### Bench
+
+- The guard check fails if the hook entry lacks `"onFailure": "block"`.
+
 ## 0.12.0 — 2026-12-23
 
 ### Template

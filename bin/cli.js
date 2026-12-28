@@ -69,7 +69,8 @@ Options:
   --force      overwrite files that already exist
   --sandbox    add an OS-level Bash sandbox to .claude/settings.json that
                blocks reading ~/.ssh, ~/.aws and .env files (macOS, Linux,
-               WSL2; hosts outside the allowlist prompt)
+               WSL2; hosts outside the allowlist are blocked until
+               you allow them)
   --ci         add .github/workflows/verify.yml running the Verify command
                on every push and pull request
   -h, --help   show this help
