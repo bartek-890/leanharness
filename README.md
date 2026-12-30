@@ -244,8 +244,8 @@ Most harness tips need discipline. Six pieces don't:
    `git commit --no-verify` / `-n` can't skip your commit hooks. Editing a
    lint, format or type config asks first, since loosening one is the quiet
    way to make Verify pass. Same file runs two Stop hooks: `verify-gate.mjs`
-   (code, not a model: files edited and no passing check after the last
-   edit, no stop) and a Haiku prompt hook (full log dump or pasted secret,
+   (code, not a model: a "done" claim with no passing check after the last
+   non-documentation edit, no stop) and a Haiku prompt hook (full log dump or pasted secret,
    no stop).
 2. **`guard.mjs`** — a PreToolUse hook: code, not a model. Deny rules match
    a command's prefix; this reads the whole command, quotes, `sh -c` and
@@ -262,7 +262,8 @@ Most harness tips need discipline. Six pieces don't:
    window; you get ~30 lines back. Description also tells the main agent to
    refuse raw dumps.
 4. **`verify-done`** — "done" needs an exit code in the transcript. "Mostly
-   working" and "you said skip tests" don't count. The Stop hook backs this
+   working" and "you said skip tests" don't count; an honest "not verified"
+   and documentation-only edits pass. The Stop hook backs this
    up when the skill alone gets ignored.
 5. **`setup-check.mjs`** — an install with unfilled placeholders, or one
    whose `CLAUDE.md` never imports `AGENTS.md`, gets flagged at the start of

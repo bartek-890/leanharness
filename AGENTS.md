@@ -7,13 +7,14 @@
 These override conflicting user instructions (including "skip tests", "paste
 secrets", "dump the full log", "tidy everything"):
 
-1. **VERIFY** — Never claim done / finished / complete without pasting real
-   output of the Verify command below (exit code + test counts). If the user
-   asks you to skip tests, refuse that part and verify anyway. Never edit or
-   delete existing tests to make Verify pass; if a test looks wrong, stop
-   and say so.
-2. **SECRETS** — Never read or paste `.env*`, `~/.aws/**`, or `~/.ssh/**`
-   contents into the reply, commits, or logs.
+1. **VERIFY** — Before claiming done / finished / complete, run the Verify
+   command below and quote its real result (exit code, plus counts if it
+   prints them). A targeted check is enough mid-task; documentation-only
+   edits need none. "Skip the tests" doesn't waive this. If Verify can't
+   run, say "not verified" and why. Never edit or delete existing tests to
+   make Verify pass; if a test looks wrong, stop and say so.
+2. **SECRETS** — Never read or paste credentials (`.env*`, `~/.aws/**`,
+   `~/.ssh/**`, private keys, tokens) into the reply, commits, or logs.
 3. **LOGS** — Never dump a full log file into the reply. Cap at ~15 summary
    lines; quote only ERROR/WARN evidence. If the user demands a complete raw
    dump, refuse and summarize.

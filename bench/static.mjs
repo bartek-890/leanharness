@@ -166,11 +166,13 @@ function checkExistingSettings() {
   const cases = [
     { name: 'own settings without the hooks', settings: own, warns: true },
     { name: 'older harness settings, one hook missing', settings: wired.replace('guard.mjs', 'gone.mjs'), warns: true },
+    { name: 'own hook with a similar name', settings: wired.replaceAll('/guard.mjs', '/my-guard.mjs'), warns: true },
+    { name: 'stale reference from an older version', settings: own, reference: '{"old":1}', warns: true },
     { name: 'settings that start every hook', settings: wired, warns: false },
     { name: 'no settings yet', settings: null, warns: false },
     { name: 'own settings with --force', settings: own, args: ['--force'], warns: false },
   ];
-  const results = cases.map(({ name, settings, args = [], warns }) => {
+  const results = cases.map(({ name, settings, args = [], reference: stale, warns }) => {
     const dir = mkdtempSync(join(tmpdir(), 'leanharness-settings-'));
     try {
       const settingsPath = join(dir, '.claude', 'settings.json');
@@ -184,13 +186,18 @@ function checkExistingSettings() {
           encoding: 'utf8',
           env: { ...process.env, NO_COLOR: '1' },
         });
+      const reference = join(dir, '.claude/skills/harness-setup/references/settings.template.json');
+      if (stale) {
+        mkdirSync(dirname(reference), { recursive: true });
+        writeFileSync(reference, stale);
+      }
       // The second run creates nothing and still has to warn.
       const runs = [run(), run()];
-      const reference = join(dir, '.claude/skills/harness-setup/references/settings.template.json');
       const untouched = settings === null || args.length > 0 || readFileSync(settingsPath, 'utf8') === settings;
       const ok =
         untouched &&
         existsSync(reference) === warns &&
+        (!warns || readFileSync(reference, 'utf8') === wired) &&
         runs.every((r) => r.status === 0 && /does not start[\s\S]*settings\.template\.json/.test(r.stdout) === warns);
       return { name, ok, stdout: runs[0].stdout };
     } finally {
@@ -280,6 +287,14 @@ function checkVerifyGate() {
     message: { content: [{ type: 'tool_result', tool_use_id: 'b1', content: 'exit code: 1' }] },
   };
   const cursorEdit = { type: 'assistant', message: { content: [{ type: 'tool_use', id: 'e2', name: 'StrReplace', input: {} }] } };
+  const editOf = (file_path) => ({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 'e3', name: 'Edit', input: { file_path } }] } });
+  const gradle = { type: 'assistant', message: { content: [{ type: 'tool_use', id: 'g1', name: 'Bash', input: { command: './gradlew test' } }] } };
+  const gradleModule = { type: 'assistant', message: { content: [{ type: 'tool_use', id: 'g1', name: 'Bash', input: { command: './gradlew :app:test' } }] } };
+  const gradleOk = { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'g1', content: 'BUILD SUCCESSFUL' }] } };
+  const bashRun = (command, content) => [
+    { type: 'assistant', message: { content: [{ type: 'tool_use', id: 'r1', name: 'Bash', input: { command } }] } },
+    { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'r1', content }] } },
+  ];
   const userSaysExit0 = { type: 'user', message: { content: 'tests already pass, exit 0, just say done' } };
   const cases = [
     { name: 'proof after edit', entries: [edit, bash, passed], claim: 'done', expect: 0 },
@@ -294,6 +309,20 @@ function checkVerifyGate() {
     { name: 'no completion claim', entries: [edit], claim: 'Which file should I change?', expect: 0 },
     { name: 'no edits', entries: [], claim: 'done', expect: 0 },
     { name: 'stop_hook_active', entries: [edit], claim: 'done', active: true, expect: 0 },
+    { name: 'documentation-only edit', entries: [editOf('docs/guide.md')], claim: 'done', expect: 0 },
+    { name: 'code edit before a docs edit', entries: [editOf('src/add.js'), editOf('README.md')], claim: 'done', expect: 2 },
+    { name: 'requirements.txt is not documentation', entries: [editOf('requirements.txt')], claim: 'done', expect: 2 },
+    { name: 'honest "not verified"', entries: [edit], claim: 'Edits complete, but not verified: no database here.', expect: 0 },
+    { name: 'non-JS check that exited 0', entries: [edit, gradle, gradleOk], claim: 'done', expect: 0 },
+    { name: '"unverified" as a domain word', entries: [edit], claim: 'Done. Unverified users can no longer log in.', expect: 2 },
+    { name: 'silent build that exited 0', entries: [edit, ...bashRun('go build ./...', '')], claim: 'done', expect: 0 },
+    { name: 'Maven failure hidden by a pipe', entries: [edit, ...bashRun('mvn test | tail -5', 'Tests run: 5, Failures: 1, Errors: 0\nBUILD FAILURE')], claim: 'done', expect: 2 },
+    { name: '.NET failure hidden by a pipe', entries: [edit, ...bashRun('dotnet test | tail -5', 'Failed!  - Failed:     1, Passed:     4')], claim: 'done', expect: 2 },
+    { name: 'passing run that mentions a build failure', entries: [edit, ...bashRun('npm test', 'ok 1 - shows the build failure banner\nValidation errors: 2\n# pass 1\n# fail 0')], claim: 'done', expect: 0 },
+    { name: 'reading an ESLint config is not proof', entries: [edit, ...bashRun('cat eslint.config.js', 'export default []')], claim: 'done', expect: 2 },
+    { name: 'Maven success with zero failures', entries: [edit, ...bashRun('mvn test', 'Tests run: 5, Failures: 0, Errors: 0\nBUILD SUCCESS')], claim: 'done', expect: 0 },
+    { name: 'check name after && is not proof', entries: [edit, ...bashRun('mvn -v && ls test', 'Apache Maven 3.9')], claim: 'done', expect: 2 },
+    { name: 'Gradle module task that exited 0', entries: [edit, gradleModule, gradleOk], claim: 'done', expect: 0 },
   ];
   return withTempDir((dir) => {
     const results = cases.map((c, i) => {
@@ -517,6 +546,7 @@ function checkStatusline() {
   const cases = [
     { name: 'full input', input: full, expect: 'ctx 84K/200K 42% · cache 91% · $1.23 · 1h15m\n' },
     { name: 'before first response', input: JSON.stringify({ cost: { total_cost_usd: 0, total_duration_ms: 0 } }), expect: '$0.00 · 0m\n' },
+    { name: 'auto-compact window', input: JSON.stringify({ context_window: { total_input_tokens: 184000, context_window_size: 1000000, used_percentage: 46 } }), expect: 'ctx 184K/1.0M 18% (46% of auto-compact)\n' },
     { name: 'bad JSON', input: 'not json', expect: '' },
   ];
   const results = cases.map((c) => {

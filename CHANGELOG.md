@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.12.2 — unreleased
+## 0.12.2 — 2026-12-30
 
 ### Installer
 
@@ -8,7 +8,8 @@
   `.claude/settings.json`. The installer skips that file, and nothing said that
   the hooks and deny rules weren't active. It now names the hooks your settings
   don't start and adds `settings.template.json` to the `harness-setup`
-  references, with a prompt that merges it. Your settings file is still never touched without `--force`.
+  references, with a prompt that merges it. Your settings file is still never replaced without `--force`
+  (`--sandbox` adds its own block, as before).
   The same warning appears when you update an install whose settings predate a
   newer hook.
 
@@ -17,10 +18,26 @@
 - `harness-setup` proposes the missing permissions and hooks as a diff. An
   update keeps your older copy of the skill, so the installer's prompt works
   without it.
+- **The Stop hook blocks fewer honest replies.** `verify-gate.mjs` no longer
+  asks for proof after documentation-only edits (`.md`, `.rst`, `.adoc`), or
+  when the reply openly says "not verified". The VERIFY rule, the
+  `verify-done` skill and the Haiku prompt hook say the same.
+- **The Stop hook knows more checks:** Gradle, Maven, .NET, Deno, Swift, Mix,
+  `go vet`, `cargo check` / `clippy`, just, rake, ruff, ESLint, mypy, RSpec,
+  PHPUnit and common build commands. It also reads Maven, Gradle and .NET
+  failure summaries, so a pipe that exits 0 doesn't hide a failed run.
+- `AGENTS.md`: placeholders fit any language, VERIFY allows a targeted check
+  mid-task, and SECRETS also names private keys and tokens.
+- The status line adds the auto-compact percentage when it differs from the
+  share of the full context window.
+- Existing installs keep their copies of these files; compare them with
+  `template/` to pick up the changes.
 
 ### Bench
 
-- New check: five installs with and without an existing `settings.json`.
+- New check: seven installs with and without an existing `settings.json`.
+- New cases for the Stop hook (documentation edits, "not verified", non-JS
+  checks) and the status line.
 
 ## 0.12.1 — 2026-12-28
 

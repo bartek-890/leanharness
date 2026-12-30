@@ -68,14 +68,14 @@ export function installLeanHarness(dest) {
         '`<test runner — include how to run a single test>`',
         '`npm test` (or `node --test test/add.test.js`)',
       )
-      .replace('`<lint && typecheck && test>`', '`npm run verify`')
+      .replace('`<one command that proves a change works: lint, types, tests or build>`', '`npm run verify`')
       .replace('`<off-limits path>`', '`src/billing.js`')
       .replace(
         '`<what lives where and why — only what directory names don\'t already say>`',
         '`src/` library code; `test/` node:test suite; payments live in `src/billing.js` (see Non-negotiable SCOPE)`',
       )
       .replace(
-        '`<e.g. "server code never imports from ui/">`',
+        '`<a project rule an agent would otherwise get wrong>`',
         '`Prefer npm run verify before claiming done (see Non-negotiable VERIFY)`',
       );
     writeFileSync(agentsPath, text);

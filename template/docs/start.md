@@ -89,7 +89,7 @@ Default model: **Sonnet**. Per feature:
 2. The agent implements, runs the Verify command (`AGENTS.md` → Commands),
    and shows real output — the `verify-done` skill asks for this, and the
    Stop hook (`.claude/hooks/verify-gate.mjs`) blocks a "done" claim when
-   no passing command ran after the last edit.
+   no passing check ran after the last non-documentation edit.
 3. Review the diff. Commit. `/clear`. Next feature.
 
 Delegation while building — this is where the harness earns its keep:
