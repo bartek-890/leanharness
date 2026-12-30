@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.12.2 — unreleased
+
+### Installer
+
+- **Fix: hooks were copied but never ran** in a repo that already had its own
+  `.claude/settings.json`. The installer skips that file, and nothing said that
+  the hooks and deny rules weren't active. It now names the hooks your settings
+  don't start and adds `settings.template.json` to the `harness-setup`
+  references, with a prompt that merges it. Your settings file is still never touched without `--force`.
+  The same warning appears when you update an install whose settings predate a
+  newer hook.
+
+### Template
+
+- `harness-setup` proposes the missing permissions and hooks as a diff. An
+  update keeps your older copy of the skill, so the installer's prompt works
+  without it.
+
+### Bench
+
+- New check: five installs with and without an existing `settings.json`.
+
 ## 0.12.1 — 2026-12-28
 
 ### Security

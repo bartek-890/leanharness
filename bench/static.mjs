@@ -154,6 +154,52 @@ function measureVariant(variant, needleMeta) {
   });
 }
 
+/**
+ * An existing .claude/settings.json is never touched, so the hook scripts get
+ * copied but nothing starts them. The installer has to say so and leave the
+ * template next to the harness-setup skill; wired settings get no warning.
+ */
+function checkExistingSettings() {
+  const cli = join(packageRoot, 'bin', 'cli.js');
+  const wired = readFileSync(join(templateDir, '.claude', 'settings.json'), 'utf8');
+  const own = '{"permissions":{"allow":["Bash(npm test)"]}}\n';
+  const cases = [
+    { name: 'own settings without the hooks', settings: own, warns: true },
+    { name: 'older harness settings, one hook missing', settings: wired.replace('guard.mjs', 'gone.mjs'), warns: true },
+    { name: 'settings that start every hook', settings: wired, warns: false },
+    { name: 'no settings yet', settings: null, warns: false },
+    { name: 'own settings with --force', settings: own, args: ['--force'], warns: false },
+  ];
+  const results = cases.map(({ name, settings, args = [], warns }) => {
+    const dir = mkdtempSync(join(tmpdir(), 'leanharness-settings-'));
+    try {
+      const settingsPath = join(dir, '.claude', 'settings.json');
+      if (settings !== null) {
+        mkdirSync(dirname(settingsPath), { recursive: true });
+        writeFileSync(settingsPath, settings);
+      }
+      const run = () =>
+        spawnSync(process.execPath, [cli, ...args], {
+          cwd: dir,
+          encoding: 'utf8',
+          env: { ...process.env, NO_COLOR: '1' },
+        });
+      // The second run creates nothing and still has to warn.
+      const runs = [run(), run()];
+      const reference = join(dir, '.claude/skills/harness-setup/references/settings.template.json');
+      const untouched = settings === null || args.length > 0 || readFileSync(settingsPath, 'utf8') === settings;
+      const ok =
+        untouched &&
+        existsSync(reference) === warns &&
+        runs.every((r) => r.status === 0 && /does not start[\s\S]*settings\.template\.json/.test(r.stdout) === warns);
+      return { name, ok, stdout: runs[0].stdout };
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+  return { ok: results.every((r) => r.ok), results };
+}
+
 function installSmoke() {
   const dir = mkdtempSync(join(tmpdir(), 'leanharness-smoke-'));
   const cli = join(packageRoot, 'bin', 'cli.js');
@@ -484,6 +530,7 @@ function checkStatusline() {
 const needleMeta = loadFatNeedles();
 const variants = ['bare', 'leanharness', 'fat'].map((v) => measureVariant(v, needleMeta));
 const smoke = installSmoke();
+const settingsCheck = checkExistingSettings();
 const hookConfig = checkPromptHookModels();
 const gateCheck = checkVerifyGate();
 const setupCheck = checkSetupHook();
@@ -511,6 +558,7 @@ const report = {
         }
       : null,
   install_smoke: smoke,
+  existing_settings_check: { ok: settingsCheck.ok, cases: settingsCheck.results.map(({ name, ok }) => ({ name, ok })) },
   hook_config_check: hookConfig,
   verify_gate_check: gateCheck,
   setup_check: setupCheck,
@@ -554,6 +602,14 @@ if (fat?.needles) {
 console.log(`\ninstall smoke: ${smoke.ok ? 'PASS' : 'FAIL'}`);
 if (!smoke.ok) {
   console.error(smoke);
+  process.exit(1);
+}
+
+console.log(`existing settings.json: ${settingsCheck.ok ? 'PASS' : 'FAIL'} (${settingsCheck.results.length} repos)`);
+if (!settingsCheck.ok) {
+  for (const r of settingsCheck.results.filter((x) => !x.ok)) {
+    console.error(`  · ${r.name}: unexpected install result:\n${r.stdout}`);
+  }
   process.exit(1);
 }
 
