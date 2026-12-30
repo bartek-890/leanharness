@@ -174,6 +174,10 @@ Then start your agent. You don't need a special prompt:
 - **Existing repo:** your `AGENTS.md` and `CLAUDE.md` are never overwritten.
   The agent proposes a merge instead: your content stays, the
   Non-negotiables come in, and `CLAUDE.md` gets the `@AGENTS.md` import.
+- **Existing `.claude/settings.json`:** also kept as is, so the harness hooks
+  don't run yet. The installer names the idle hooks and leaves a copy of the
+  template, plus a prompt that tells your agent to merge it. Run that prompt
+  right away: no hook can remind you before the merge.
 - **Empty repo:** it stops and points you at your stack's official
   scaffolder first. There's nothing to read yet.
 

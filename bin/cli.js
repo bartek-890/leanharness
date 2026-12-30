@@ -85,6 +85,21 @@ const targetDir = process.cwd();
 
 console.log(`\n${banner}\n`);
 
+// An existing settings.json stays as is, so hooks it doesn't mention would be
+// copied but never run. Ship the template for harness-setup to merge from.
+const existingSettings = join(targetDir, '.claude', 'settings.json');
+let idleHooks = [];
+if (!force && existsSync(existingSettings)) {
+  const settings = readFileSync(existingSettings, 'utf8');
+  idleHooks = readdirSync(join(templateDir, '.claude', 'hooks')).filter((name) => !settings.includes(name));
+  if (idleHooks.length) {
+    files.push({
+      src: join(templateDir, '.claude', 'settings.json'),
+      rel: join('.claude', 'skills', 'harness-setup', 'references', 'settings.template.json'),
+    });
+  }
+}
+
 let created = 0;
 let replaced = 0;
 let skipped = 0;
@@ -192,6 +207,15 @@ if (linked) summary.push(`${linked} linked`);
 if (replaced) summary.push(`${replaced} replaced`);
 if (skipped) summary.push(`${skipped} skipped`);
 console.log(`\n  ${dim(summary.join(' · '))}`);
+
+if (idleHooks.length) {
+  console.log(`
+  ${yellow('! .claude/settings.json kept as is, so it does not start these hooks:')}
+    ${idleHooks.join(', ')}
+  The harness deny rules may be missing too. Ask your agent:
+    ${bold('Merge .claude/skills/harness-setup/references/settings.template.json')}
+    ${bold('into .claude/settings.json. Keep my entries and show me the diff first.')}`);
+}
 
 if (created === 0 && replaced === 0 && linked === 0) {
   console.log(`

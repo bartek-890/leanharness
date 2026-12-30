@@ -3,8 +3,8 @@ name: harness-setup
 description: >-
   Fill in or merge the leanharness AGENTS.md for this repo. Use when AGENTS.md
   still has placeholders in angle brackets, when leanharness was installed
-  into a repo that already had AGENTS.md or CLAUDE.md, when CLAUDE.md does
-  not import AGENTS.md, or when the user asks to set up the harness.
+  into a repo that already had AGENTS.md, CLAUDE.md or .claude/settings.json,
+  when CLAUDE.md does not import AGENTS.md, or when the user asks to set up the harness.
 ---
 
 # Set up the harness for this repo
@@ -42,6 +42,11 @@ approves; only then do you write.
      duplicating what they already say.
    - CLAUDE.md without an `@AGENTS.md` line: add the import. Propose moving
      tool-agnostic content from CLAUDE.md into AGENTS.md.
+   - `references/settings.template.json` present: the repo had its own
+     `.claude/settings.json`, which does not start every harness hook. Propose
+     adding the missing `permissions` and `hooks` entries from it. Keep every
+     entry the user has, skip duplicates, and name each `allow` rule that a new
+     `deny` or `ask` rule would override.
    - Other agents' files: propose a one-line pointer to AGENTS.md, not a
      copy. If `GEMINI.md` exists, propose `.gemini/settings.json` with
      `{"context": {"fileName": ["AGENTS.md", "GEMINI.md"]}}`.
@@ -57,6 +62,7 @@ approves; only then do you write.
 
 ## Constraints
 
-- Never write to AGENTS.md or CLAUDE.md before the user approves the diff.
+- Never write to AGENTS.md, CLAUDE.md or `.claude/settings.json` before the
+  user approves the diff.
 - Never read `.env*` files to discover commands or settings.
 - Delete the template's HTML comments as you fill the sections.
