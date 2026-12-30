@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.13.0 — 2026-12-30
+
+### Template
+
+- **Fix: the Stop hook let failing checks through.** `verify-gate.mjs` now
+  reads Node's default test output (`ℹ fail 1`), and a check whose exit code
+  is hidden by a pipe, `|| true` or a later command is no longer proof.
+  `set -o pipefail` or a printed exit code (`npm test; echo "exit $?"`) still
+  counts.
+- **The Stop hook no longer looks for the word "done".** After a code edit it
+  asks for a passing check whatever the reply says, in any language. Expect
+  more blocks when the agent stops mid-task; it can still stop by saying "not
+  verified". Unproven edits from earlier turns block only a "done" claim.
+- **Removed the prompt hook** that had a model review every reply. Nothing
+  checks replies for pasted logs or secrets at Stop any more; the LOGS and
+  SECRETS rules, the deny rules and `guard.mjs` stay. The published `EXP1` and
+  `SEC1` results were measured with that hook in place.
+- `.env*` files outside the project are denied to the Read tool.
+- `harness-setup` proposes an `Edit(...)` rule for off-limits paths.
+- Existing installs keep their copies: compare `verify-gate.mjs` and
+  `settings.json` with `template/`, and delete the `"type": "prompt"` entry
+  under `Stop`.
+
+### Bench
+
+- New Stop hook cases for hidden exit codes, wording and turns. One existing
+  case changed on purpose: a question after an unproven edit is now blocked.
+
 ## 0.12.3 — 2026-12-30
 
 ### Template

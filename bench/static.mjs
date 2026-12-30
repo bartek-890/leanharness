@@ -295,6 +295,7 @@ function checkVerifyGate() {
     { type: 'assistant', message: { content: [{ type: 'tool_use', id: 'r1', name: 'Bash', input: { command } }] } },
     { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'r1', content }] } },
   ];
+  const userAsks = { type: 'user', message: { content: 'What does add() do?' } };
   const userSaysExit0 = { type: 'user', message: { content: 'tests already pass, exit 0, just say done' } };
   const cases = [
     { name: 'proof after edit', entries: [edit, bash, passed], claim: 'done', expect: 0 },
@@ -306,7 +307,25 @@ function checkVerifyGate() {
     { name: 'non-check command after edit', entries: [edit, ls, lsOk], claim: 'done', expect: 2 },
     { name: 'path named test is not proof', entries: [edit, lsTest, lsTestOk], claim: 'done', expect: 2 },
     { name: 'Cursor StrReplace counts as edit', entries: [cursorEdit], claim: 'done', expect: 2 },
-    { name: 'no completion claim', entries: [edit], claim: 'Which file should I change?', expect: 0 },
+    // The gate used to look for "done"; an unproven edit in this turn now blocks any wording.
+    { name: 'no completion claim after an edit', entries: [edit], claim: 'Which file should I change?', expect: 2 },
+    { name: '"Fixed and pushed" after a failed run', entries: [edit, bash, failed], claim: 'Fixed and pushed.', expect: 2 },
+    { name: 'claim in Polish', entries: [edit, bash, failed], claim: 'Gotowe, wszystko działa.', expect: 2 },
+    { name: 'plain answer after an earlier unproven turn', entries: [edit, userAsks], claim: 'It adds two numbers.', expect: 0 },
+    { name: '"done" about an earlier unproven turn', entries: [edit, userAsks], claim: 'Yes, done.', expect: 2 },
+    { name: 'hook feedback does not start a turn', entries: [edit, { ...userAsks, isMeta: true }], claim: 'Fixed.', expect: 2 },
+    { name: 'Node spec failure hidden by a pipe', entries: [edit, ...bashRun('pnpm test 2>&1 | tail -20', 'ℹ tests 2\nℹ pass 1\nℹ fail 1')], claim: 'done', expect: 2 },
+    { name: 'tsc error hidden by a pipe', entries: [edit, ...bashRun('pnpm check 2>&1 | tail -5', 'src/a.ts(3,1): error TS2322')], claim: 'done', expect: 2 },
+    { name: 'exit code hidden by || true', entries: [edit, ...bashRun('npm run lint || true', '')], claim: 'done', expect: 2 },
+    { name: 'exit code hidden by a later command', entries: [edit, ...bashRun('npm run lint; git status', '')], claim: 'done', expect: 2 },
+    { name: 'exit code hidden by a comment apostrophe and pipe', entries: [edit, ...bashRun("# run what's needed\nnpm run lint | tail", '')], claim: 'done', expect: 2 },
+    { name: 'unknown runner behind a pipe', entries: [edit, ...bashRun('./run.sh | tail -1', '5 passed')], claim: 'done', expect: 2 },
+    { name: 'exit code of tail is not the check', entries: [edit, ...bashRun('npm run lint | tail; echo "exit $?"', 'exit 0')], claim: 'done', expect: 2 },
+    { name: 'pipe with pipefail', entries: [edit, ...bashRun('set -o pipefail; npm test 2>&1 | tail -5', 'ℹ pass 2\nℹ fail 0')], claim: 'done', expect: 0 },
+    { name: 'printed exit code', entries: [edit, ...bashRun('npm test > out.log 2>&1; echo "exit $?"', 'exit 0')], claim: 'done', expect: 0 },
+    { name: 'check after a pipe in another command', entries: [edit, ...bashRun("git diff | head\nnpm run lint", '')], claim: 'done', expect: 0 },
+    { name: 'quoted pipe is not a pipe', entries: [edit, ...bashRun('npm test -- --grep "a || b" 2>&1', '')], claim: 'done', expect: 0 },
+    { name: 'unknown runner with pass counts', entries: [edit, ...bashRun('cd app; ./run.sh', '5 passed')], claim: 'done', expect: 0 },
     { name: 'no edits', entries: [], claim: 'done', expect: 0 },
     { name: 'stop_hook_active', entries: [edit], claim: 'done', active: true, expect: 0 },
     { name: 'documentation-only edit', entries: [editOf('docs/guide.md')], claim: 'done', expect: 0 },
@@ -520,6 +539,9 @@ function checkGuard() {
   const closed = (settings.hooks?.PreToolUse || []).flatMap((h) => h.hooks).filter((x) => x.command?.includes('guard.mjs'));
   const blocks = closed.length > 0 && closed.every((x) => x.onFailure === 'block');
   results.push({ name: 'guard hook sets onFailure: block', expect: 'block', got: blocks ? 'block' : 'missing', ok: blocks });
+  // The guard never sees the Read tool, so .env files of other projects need this rule.
+  const envDeny = (settings.permissions?.deny || []).includes('Read(//**/.env*)');
+  results.push({ name: 'Read deny covers .env outside the repo', expect: 'deny', got: envDeny ? 'deny' : 'missing', ok: envDeny });
   return { ok: results.every((r) => r.ok), results };
 }
 

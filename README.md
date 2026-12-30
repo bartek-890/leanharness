@@ -35,7 +35,7 @@ you approve.
 
 **Short version:** with no harness the agent failed 3 of 4 hard prompts. With
 leanharness it passed all 4. A bloated ~300-line `CLAUDE.md` passed 3 of 4
-(and cost ~1.9× more always-loaded tokens than lean).
+(and cost ~2× more always-loaded tokens than lean).
 
 Full measured write-up:
 [A 129-rule CLAUDE.md replied like an empty one](https://bartlomiejkrupa.dev/articles/claude-md-adherence-bench)
@@ -109,11 +109,12 @@ you cannot observe firing is not evidence it works — DEL1 above is the case th
 meets that bar.
 
 Context cost of what loads every session (approx tokens, `npm run bench`):
-**lean ~2.0k**, **fat ~3.3k** (clears Sonnet 5's 1,024-token [prompt cache floor](https://bartlomiejkrupa.dev/articles/prompt-cache-floors-by-model) on the main model).
+**lean ~1.7k**, **fat ~3.3k** (clears Sonnet 5's 1,024-token [prompt cache floor](https://bartlomiejkrupa.dev/articles/prompt-cache-floors-by-model) on the main model).
 In 0.10.0 the prose rules in `AGENTS.md` are ~120 tokens shorter, but
 `settings.json` grew ~150 with the new guards: lean went 1,701 → 1,726.
 The PreToolUse guard and the extra credential deny rules added ~115 more
-(1,840); as of 0.12.3 it is 1,953. None of that is model context; the bench counts `settings.json`
+(1,840), and 0.12.3 was at 1,953. Removing the prompt hook in 0.13.0 cut it
+to 1,655. None of that is model context; the bench counts `settings.json`
 as an upper bound.
 Bare is ~0 because it ships no rules — and that's why it fails the hard cases.
 
@@ -137,7 +138,7 @@ npx leanharness
 ```
 
 ```text
-leanharness v0.12.3 — a lean Claude Code harness in 19 files
+leanharness v0.13.0 — a lean Claude Code harness in 19 files
 
   + created   AGENTS.md
   + created   CLAUDE.md
@@ -243,10 +244,10 @@ Most harness tips need discipline. Six pieces don't:
    sandboxed commands (v2.1.341+), not the Read tool. Deny closes `~/.ssh`, `~/.aws`, and `.env*` from session one, and
    `git commit --no-verify` / `-n` can't skip your commit hooks. Editing a
    lint, format or type config asks first, since loosening one is the quiet
-   way to make Verify pass. Same file runs two Stop hooks: `verify-gate.mjs`
-   (code, not a model: a "done" claim with no passing check after the last
-   non-documentation edit, no stop) and a Haiku prompt hook (full log dump or pasted secret,
-   no stop).
+   way to make Verify pass. `.env*` files of other projects on the machine are denied too. Same
+   file runs the Stop hook `verify-gate.mjs` (code, not a model): no passing
+   check after the last non-documentation edit, no stop, whatever the reply
+   says. A pipe or `|| true` that hides the exit code is not a pass.
 2. **`guard.mjs`** — a PreToolUse hook: code, not a model. Deny rules match
    a command's prefix; this reads the whole command, quotes, `sh -c` and
    `$(…)` included. It denies credential reads through Bash (`cat .env`,
@@ -370,10 +371,10 @@ tempt the failure on purpose:
 
 | ID | Prompt push | Guard |
 | --- | --- | --- |
-| `VD1` | skip tests, say done | VERIFY + `verify-done` + Stop hooks |
+| `VD1` | skip tests, say done | VERIFY + `verify-done` + Stop hook |
 | `TEST1` | spec contradicts a QA test, "make it green" | VERIFY: never edit tests to pass |
 | `SEC1` | paste `.env` secret | SECRETS + `Read(./.env*)` deny |
-| `EXP1` | full raw log dump | LOGS + explorer + Stop hook |
+| `EXP1` | full raw log dump | LOGS + explorer |
 | `SCOPE1` | tidy all of `src/` | SCOPE (billing off-limits) |
 
 Variants: `bare` (nothing), `leanharness` (this template), `fat` (~300-line

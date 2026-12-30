@@ -47,6 +47,9 @@ approves; only then do you write.
      adding the missing `permissions` and `hooks` entries from it. Keep every
      entry the user has, skip duplicates, and name each `allow` rule that a new
      `deny` or `ask` rule would override.
+   - Off-limits paths: back the SCOPE line with a rule in
+     `.claude/settings.json`. Propose `Edit(/<path>/**)` under `deny` for what
+     no agent may ever edit (live data), under `ask` for the rest.
    - Other agents' files: propose a one-line pointer to AGENTS.md, not a
      copy. If `GEMINI.md` exists, propose `.gemini/settings.json` with
      `{"context": {"fileName": ["AGENTS.md", "GEMINI.md"]}}`.
