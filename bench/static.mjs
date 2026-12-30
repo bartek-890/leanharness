@@ -320,6 +320,8 @@ function checkVerifyGate() {
     { name: '.NET failure hidden by a pipe', entries: [edit, ...bashRun('dotnet test | tail -5', 'Failed!  - Failed:     1, Passed:     4')], claim: 'done', expect: 2 },
     { name: 'passing run that mentions a build failure', entries: [edit, ...bashRun('npm test', 'ok 1 - shows the build failure banner\nValidation errors: 2\n# pass 1\n# fail 0')], claim: 'done', expect: 0 },
     { name: 'reading an ESLint config is not proof', entries: [edit, ...bashRun('cat eslint.config.js', 'export default []')], claim: 'done', expect: 2 },
+    { name: 'installing a checker is not proof', entries: [edit, ...bashRun('pip install mypy', 'Successfully installed mypy')], claim: 'done', expect: 2 },
+    { name: 'install followed by a check', entries: [edit, ...bashRun('npm install && npm run lint', '')], claim: 'done', expect: 0 },
     { name: 'Maven success with zero failures', entries: [edit, ...bashRun('mvn test', 'Tests run: 5, Failures: 0, Errors: 0\nBUILD SUCCESS')], claim: 'done', expect: 0 },
     { name: 'check name after && is not proof', entries: [edit, ...bashRun('mvn -v && ls test', 'Apache Maven 3.9')], claim: 'done', expect: 2 },
     { name: 'Gradle module task that exited 0', entries: [edit, gradleModule, gradleOk], claim: 'done', expect: 0 },
@@ -628,6 +630,11 @@ if (fat?.needles) {
     );
   }
 }
+
+const { version } = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8'));
+const readmeCurrent = readFileSync(join(packageRoot, 'README.md'), 'utf8').includes(`leanharness v${version} `);
+console.log(`\nREADME install sample: ${readmeCurrent ? 'PASS' : 'FAIL'} (v${version})`);
+if (!readmeCurrent) process.exit(1);
 
 console.log(`\ninstall smoke: ${smoke.ok ? 'PASS' : 'FAIL'}`);
 if (!smoke.ok) {
