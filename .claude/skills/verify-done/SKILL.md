@@ -21,6 +21,7 @@ Non-negotiable VERIFY and by this skill.
 2. **Run the check.** Execute the project's Verify command (AGENTS.md →
    Commands). Mid-task, a targeted check is enough. Proof must appear as
    real tool output: exit code, plus test counts if the command prints them.
+   Don't pipe it or add `|| true`: both hide the exit code.
 3. **Report honestly.** Paste the actual result. Only then may you say done.
    If verify fails, the task is not done — keep working. If it can't run
    (missing tool, service or access), say "not verified" and why.
