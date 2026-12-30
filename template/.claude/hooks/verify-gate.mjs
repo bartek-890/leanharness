@@ -21,6 +21,8 @@ const FAILED_SUMMARY = /\bTests run:.*\b(Failures|Errors): *[1-9]|\bFailed: +[1-
 // Command-position runners only: a path named `test` (`ls test`) is not proof.
 const CHECK_CMD =
   /\b((npm|pnpm|yarn|bun)(\s+run)?\s+\S*(test|verify|check|lint|bench|typecheck|build)|node\s+--test|(go|deno|dotnet|swift|mix)\s+test|(go|dotnet|swift)\s+build|go\s+vet|cargo\s+(test|check|clippy|build)|(gradlew?|mvnw?)[ \t]+([^\s;&|]+[ \t]+)*([^\s;&|]*:)?(test|check|verify|build|package|compile)|(just|rake)\s+(test|check|verify|lint)|ruff\s+check|eslint(?![\w.-])|pytest|mypy|rspec|phpunit|jest|vitest|tsc|make)\b/;
+// `pip install mypy` names a checker but runs nothing.
+const INSTALL = /\b(pip3?|pipx|uv|poetry|npm|pnpm|yarn|bun|gem|composer|cargo|brew)\s+(pip\s+)?(install|add|i|require)\b[^;&|\n]*/g;
 const NOT_VERIFIED = /\bnot verified\b/i;
 const DOC_FILE = /\.(md|rst|adoc)$/i;
 const EDIT_TOOLS = new Set([
@@ -72,7 +74,7 @@ function decide(input, transcriptLines) {
     if (b.type === 'tool_use' && b.name === 'Bash') bashCommands.set(b.id, b.input?.command || '');
     if (b.type === 'tool_result' && bashCommands.has(b.tool_use_id) && !b.is_error) {
       const out = text(b.content);
-      const looksLikeCheck = CHECK_CMD.test(bashCommands.get(b.tool_use_id)) || PROOF.test(out);
+      const looksLikeCheck = CHECK_CMD.test(bashCommands.get(b.tool_use_id).replace(INSTALL, '')) || PROOF.test(out);
       if (looksLikeCheck && !FAILED.test(out) && !FAILED_SUMMARY.test(out)) lastProof = i;
     }
   });

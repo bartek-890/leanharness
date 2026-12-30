@@ -109,11 +109,11 @@ you cannot observe firing is not evidence it works — DEL1 above is the case th
 meets that bar.
 
 Context cost of what loads every session (approx tokens, `npm run bench`):
-**lean ~1.7k**, **fat ~3.3k** (clears Sonnet 5's 1,024-token [prompt cache floor](https://bartlomiejkrupa.dev/articles/prompt-cache-floors-by-model) on the main model).
+**lean ~2.0k**, **fat ~3.3k** (clears Sonnet 5's 1,024-token [prompt cache floor](https://bartlomiejkrupa.dev/articles/prompt-cache-floors-by-model) on the main model).
 In 0.10.0 the prose rules in `AGENTS.md` are ~120 tokens shorter, but
 `settings.json` grew ~150 with the new guards: lean went 1,701 → 1,726.
 The PreToolUse guard and the extra credential deny rules added ~115 more
-(1,840). None of that is model context; the bench counts `settings.json`
+(1,840); as of 0.12.3 it is 1,953. None of that is model context; the bench counts `settings.json`
 as an upper bound.
 Bare is ~0 because it ships no rules — and that's why it fails the hard cases.
 
@@ -137,7 +137,7 @@ npx leanharness
 ```
 
 ```text
-leanharness v0.12.0 — a lean Claude Code harness in 19 files
+leanharness v0.12.3 — a lean Claude Code harness in 19 files
 
   + created   AGENTS.md
   + created   CLAUDE.md
@@ -202,7 +202,7 @@ Two opt-in flags:
 
 ```text
 your-repo/
-├── AGENTS.md                 Non-negotiables + placeholders (~55 lines), every agent
+├── AGENTS.md                 Non-negotiables + placeholders (~60 lines), every agent
 ├── CLAUDE.md                 @AGENTS.md + Claude-only compact instructions
 ├── docs/
 │   ├── start.md              idea → shipped procedure

@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.12.3 — 2026-12-30
+
+### Template
+
+- **Fix: installing a checker no longer counts as proof.** The Stop hook
+  accepted `pip install mypy` or `npm install -D eslint` as a passing check.
+  `npm install && npm run lint` still counts.
+
+### Docs
+
+- README: current version in the install sample, current context cost
+  (~2.0k tokens) and `AGENTS.md` length.
+
+### Bench
+
+- The bench fails if the version in the README install sample is not the one
+  in `package.json`.
+
 ## 0.12.2 — 2026-12-30
 
 ### Installer
