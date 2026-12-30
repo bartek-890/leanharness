@@ -19,7 +19,10 @@ try {
   const cw = s.context_window;
   if (cw?.context_window_size) {
     const used = cw.total_input_tokens || 0;
-    parts.push(`ctx ${k(used)}/${k(cw.context_window_size)} ${Math.round((used * 100) / cw.context_window_size)}%`);
+    const pct = Math.round((used * 100) / cw.context_window_size);
+    // Since v2.1.336 used_percentage is measured against the auto-compact window.
+    const auto = Math.round(cw.used_percentage ?? pct);
+    parts.push(`ctx ${k(used)}/${k(cw.context_window_size)} ${pct}%${auto === pct ? '' : ` (${auto}% of auto-compact)`}`);
   }
   if (typeof s.prompt_cache?.hit_ratio === 'number') {
     parts.push(`cache ${Math.round(s.prompt_cache.hit_ratio * 100)}%`);

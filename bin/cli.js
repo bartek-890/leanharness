@@ -91,11 +91,15 @@ const existingSettings = join(targetDir, '.claude', 'settings.json');
 let idleHooks = [];
 if (!force && existsSync(existingSettings)) {
   const settings = readFileSync(existingSettings, 'utf8');
-  idleHooks = readdirSync(join(templateDir, '.claude', 'hooks')).filter((name) => !settings.includes(name));
+  idleHooks = readdirSync(join(templateDir, '.claude', 'hooks')).filter(
+    // A user's own my-guard.mjs is not guard.mjs.
+    (name) => !new RegExp(`(?<![\\w-])${name.replace('.', '\\.')}`).test(settings),
+  );
   if (idleHooks.length) {
     files.push({
       src: join(templateDir, '.claude', 'settings.json'),
       rel: join('.claude', 'skills', 'harness-setup', 'references', 'settings.template.json'),
+      generated: true, // our copy, so an update refreshes it
     });
   }
 }
@@ -105,10 +109,11 @@ let replaced = 0;
 let skipped = 0;
 const skippedRules = [];
 
-for (const { src, rel } of files) {
+for (const { src, rel, generated } of files) {
   const dest = join(targetDir, rel);
   const exists = existsSync(dest);
-  if (exists && !force) {
+  const stale = generated && exists && readFileSync(dest, 'utf8') !== readFileSync(src, 'utf8');
+  if (exists && !force && !stale) {
     skipped++;
     if (rel === 'AGENTS.md' || rel === 'CLAUDE.md') skippedRules.push(rel);
     console.log(`  ${dim(`· skipped   ${posix(rel)} (exists)`)}`);
@@ -210,7 +215,7 @@ console.log(`\n  ${dim(summary.join(' · '))}`);
 
 if (idleHooks.length) {
   console.log(`
-  ${yellow('! .claude/settings.json kept as is, so it does not start these hooks:')}
+  ${yellow('! .claude/settings.json keeps your entries, so it does not start these hooks:')}
     ${idleHooks.join(', ')}
   The harness deny rules may be missing too. Ask your agent:
     ${bold('Merge .claude/skills/harness-setup/references/settings.template.json')}

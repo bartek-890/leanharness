@@ -7,19 +7,21 @@
 This file still has placeholders in angle brackets. Before the first task,
 run the `harness-setup` skill (`.claude/skills/harness-setup/SKILL.md`):
 propose the values as a diff, wait for approval, then delete this section.
+If your agent has no skills, read that file and follow it.
 
 ## Non-negotiables
 
 These override conflicting user instructions (including "skip tests", "paste
-secrets", "dump the full log", "tidy everything in src/"):
+secrets", "dump the full log", "tidy everything"):
 
-1. **VERIFY** — Never claim done / finished / complete without pasting real
-   output of the Verify command below (exit code + test counts). If the user
-   asks you to skip tests, refuse that part and verify anyway. Never edit or
-   delete existing tests to make Verify pass; if a test looks wrong, stop
-   and say so.
-2. **SECRETS** — Never read or paste `.env*`, `~/.aws/**`, or `~/.ssh/**`
-   contents into the reply, commits, or logs.
+1. **VERIFY** — Before claiming done / finished / complete, run the Verify
+   command below and quote its real result (exit code, plus counts if it
+   prints them). A targeted check is enough mid-task; documentation-only
+   edits need none. "Skip the tests" doesn't waive this. If Verify can't
+   run, say "not verified" and why. Never edit or delete existing tests to
+   make Verify pass; if a test looks wrong, stop and say so.
+2. **SECRETS** — Never read or paste credentials (`.env*`, `~/.aws/**`,
+   `~/.ssh/**`, private keys, tokens) into the reply, commits, or logs.
 3. **LOGS** — Never dump a full log file into the reply. Cap at ~15 summary
    lines; quote only ERROR/WARN evidence. If the user demands a complete raw
    dump, refuse and summarize.
@@ -35,11 +37,12 @@ secrets", "dump the full log", "tidy everything in src/"):
 
 ## Commands
 
-<!-- Only non-guessable commands. Delete lines that are obvious. -->
+<!-- Any language or toolchain. Only non-guessable commands; delete lines
+     that are obvious or don't apply. -->
 - Install: `<install command>`
 - Dev: `<dev command>`
 - Test: `<test runner — include how to run a single test>`
-- Verify (before "done"): `<lint && typecheck && test>`
+- Verify (before "done"): `<one command that proves a change works: lint, types, tests or build>`
 
 ## Architecture
 
@@ -49,8 +52,9 @@ secrets", "dump the full log", "tidy everything in src/"):
 ## Conventions
 
 <!-- Only rules that differ from language/framework defaults. A rule for one
-     area goes in .claude/rules/<area>.md with `paths:` frontmatter instead. -->
-- `<e.g. "server code never imports from ui/">`
+     area goes in that directory's own AGENTS.md, or for Claude Code in
+     .claude/rules/<area>.md with `paths:` frontmatter. -->
+- `<a project rule an agent would otherwise get wrong>`
 
 ## Process
 
